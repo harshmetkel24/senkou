@@ -3,7 +3,7 @@ import { Calendar, Clock, Flame, Play, Sparkles, Star, X } from "@/lib/icons";
 import { type ComponentType, useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import * as Dialog from "@radix-ui/react-dialog";
 
 import type { MediaCardData } from "./media-card";
 
@@ -93,24 +93,18 @@ export function MediaDetailPanel({
     addLabel ?? (addIsLoading ? "Saving..." : "Add to watchlist");
 
   return (
-    <div
-      className={cn(
-        "fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 py-6 transition-opacity",
-        open ? "opacity-100" : "pointer-events-none opacity-0"
-      )}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${media.title} details`}
-    >
-      <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
-      <article className="relative z-10 flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-border/60 bg-gradient-to-b from-card/90 via-background/95 to-background shadow-(--shadow-immersive)">
-        <header className="relative h-64 overflow-hidden">
+    <Dialog.Root open={open} onOpenChange={next => { if (!next) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/65" />
+        <Dialog.Content aria-describedby={undefined} aria-label={`${media.title} details`}
+          className="fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-6xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-3xl border border-border/60 bg-background text-[var(--slate-12)] shadow-(--shadow-immersive)">
+        <header className="relative flex min-h-[min(15rem,48dvh)] shrink-0 flex-col justify-end overflow-hidden pt-20 pb-4">
           <Image
             src={media.bannerImage ?? media.coverImage}
             alt={media.title}
             width={1600}
             height={600}
-            className="h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/30 to-black/85" />
 
@@ -131,14 +125,14 @@ export function MediaDetailPanel({
             </Button>
           </div>
 
-          <div className="absolute inset-x-0 bottom-4 flex flex-col gap-2 px-6 text-white md:flex-row md:items-end md:justify-between">
+          <div className="relative flex max-h-[40dvh] flex-col gap-2 overflow-y-auto px-6 text-white md:flex-row md:items-end md:justify-between">
             <div>
               <p className="text-sm uppercase tracking-[0.35em] text-white/70">
                 {media.studios?.[0] ?? "Featured Studio"}
               </p>
-              <h2 className="mt-1 text-3xl font-black md:text-4xl">
+              <Dialog.Title className="mt-1 text-xl leading-tight font-black wrap-anywhere md:text-4xl">
                 {media.title}
-              </h2>
+              </Dialog.Title>
             </div>
             {seasonLabel ? (
               <div className="flex items-center gap-2 rounded-2xl border border-white/20 bg-black/30 px-4 py-2 text-sm uppercase tracking-wide">
@@ -155,7 +149,7 @@ export function MediaDetailPanel({
               <h3 className="text-sm font-semibold uppercase tracking-[0.3em] text-muted-foreground">
                 Synopsis
               </h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">
+              <p className="text-sm leading-relaxed text-[var(--slate-11)]">
                 {media.description ??
                   "We are still gathering the perfect synopsis for this title."}
               </p>
@@ -235,7 +229,8 @@ export function MediaDetailPanel({
             </div>
           </section>
         </div>
-      </article>
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

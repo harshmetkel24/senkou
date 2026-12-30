@@ -13,5 +13,33 @@
     "rush": "Adrenaline",
     "romance": "Romance",
     "mystery": "Mystery"
+  },
+  "spotlight": "Senkou Spotlight",
+  "details": "View details",
+  "previous": "Previous feature",
+  "next": "Next feature",
+  "signIn": "Sign in to save to your watchlist",
+  "search": "Search Senkou",
+  "roulette": "Senkou Roulette",
+  "shortName": "Roulette",
+  "intro": "Pick a mood and a time limit. Get one anime to try.",
+  "minutes": "{{count}} min",
+  "anyTime": "Any",
+  "runtime": "Max time per episode or movie",
+  "spin": "Spin the reel",
+  "again": "Spin again",
+  "spinning": "Spinning…",
+  "change": "Change filters",
+  "empty": "No matches. Try another mood or time limit.",
+  "failed": "AniList couldn't load your picks. Try spinning again.",
+  "openTitle": "Open details for {{title}}",
+  "allMoods": "All moods",
+  "upTo": "Up to {{count}} min",
+  "anyLength": "Any length",
+  "format": {
+    "TV_SHORT": "TV short",
+    "MOVIE": "Movie",
+    "SPECIAL": "Special",
+    "MUSIC": "Music video"
   }
 }

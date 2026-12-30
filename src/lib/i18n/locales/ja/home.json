@@ -13,5 +13,33 @@
     "rush": "ハラハラ",
     "romance": "恋愛",
     "mystery": "謎解き"
+  },
+  "spotlight": "閃光ピックアップ",
+  "details": "詳細を見る",
+  "previous": "前の作品",
+  "next": "次の作品",
+  "signIn": "ログインしてウォッチリストに追加",
+  "search": "作品を検索",
+  "roulette": "閃光ルーレット",
+  "shortName": "ルーレット",
+  "intro": "気分と時間を選んで、おすすめのアニメを1本見つけよう。",
+  "minutes": "{{count}}分",
+  "anyTime": "指定なし",
+  "runtime": "1話または映画1本の上限時間",
+  "spin": "ルーレットを回す",
+  "again": "もう一度",
+  "spinning": "抽選中…",
+  "change": "条件を変更",
+  "empty": "該当する作品がありません。気分や時間を変えてみてください。",
+  "failed": "作品を読み込めませんでした。もう一度お試しください。",
+  "openTitle": "{{title}}の詳細を見る",
+  "allMoods": "すべての気分",
+  "upTo": "{{count}}分以内",
+  "anyLength": "時間制限なし",
+  "format": {
+    "TV_SHORT": "短編アニメ",
+    "MOVIE": "映画",
+    "SPECIAL": "特別編",
+    "MUSIC": "ミュージックビデオ"
   }
 }

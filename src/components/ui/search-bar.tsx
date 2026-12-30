@@ -177,7 +177,7 @@ export function SearchBar({
     isHero &&
     !isInputFocused &&
     !hasHeroQuery &&
-    heroPlaceholderOptions.length > 0 &&
+    heroPlaceholderOptions.length > 1 &&
     !prefersReducedMotion;
   const shouldRotatePlaceholder =
     showAnimatedPlaceholder && heroPlaceholderOptions.length > 1;
@@ -261,8 +261,8 @@ export function SearchBar({
   };
 
   const focusInputRefCallback = (node: HTMLInputElement | null) => {
-    if (shouldFocusSearch) {
-      node && node.focus();
+    if (shouldFocusSearch && node) {
+      node.focus();
       setShouldFocusSearch(false);
     }
   };
@@ -299,7 +299,12 @@ export function SearchBar({
   const placeholderText = isHero ? heroPlaceholderText : defaultPlaceholderText;
 
   return (
-    <form onSubmit={handleSearch} className="w-full max-w-2xl">
+    <form onSubmit={handleSearch} className="w-full max-w-2xl"
+      onFocus={() => setIsInputFocused(true)}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsInputFocused(false);
+      }}
+      onKeyDown={event => { if (event.key === "Escape") (event.target as HTMLElement).blur(); }}>
       <div className={cn("relative", isHero && "group")}>
         {isHero ? (
           <span
@@ -317,8 +322,6 @@ export function SearchBar({
             setSearchQuery(e.target.value);
             onQueryChange?.(e.target.value);
           }}
-          onFocus={() => setIsInputFocused(true)}
-          onBlur={() => setIsInputFocused(false)}
           className={cn(
             "relative z-10 px-8 rounded-4xl",
             isHero
@@ -346,6 +349,7 @@ export function SearchBar({
 
         <Button
           type="submit"
+          aria-label="Search"
           size="icon"
           variant="outline"
           className={`absolute top-1/2 -translate-y-1/2 transform px-2 z-10 ${
@@ -367,7 +371,7 @@ export function SearchBar({
         ) : null}
       </div>
       {isHero && showCategoryChips ? (
-        <div className="mt-6 flex justify-center">
+        <div className="search-scopes mt-6 flex justify-center">
           <CategoryChipGroup
             selected={selectedCategories}
             onChange={setSelectedCategories}
@@ -407,7 +411,7 @@ function SearchAutocompletePanel({
 
   return (
     <div
-      className="absolute left-0 right-0 top-full z-30 mt-3"
+      className="search-suggestions absolute left-0 right-0 top-full z-30 mt-3"
       onMouseDown={(event) => event.preventDefault()}
     >
       <div className="space-y-4 rounded-3xl max-h-[450px] overflow-auto border border-border/60 bg-card/95 p-4 shadow-(--shadow-immersive) backdrop-blur">

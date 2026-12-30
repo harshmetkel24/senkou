@@ -38,12 +38,13 @@ Senkou (線光) is an IMDB-style experience for anime, manga, and characters. St
 
 - Filter trending anime by mood. Share a link like `/?mood=unwind` for slice-of-life picks, or select All to reset.
 
-- Home hero with `Cmd/Ctrl+K` quick search, rotating trending placeholder prompts, a trending grid, and a signed-in watchlist shelf (Neon + Drizzle).
+- Switch between featured anime using the spotlight covers or arrows. Press `Cmd/Ctrl+K` to search, open a poster for details, or sign in to save a title to your watchlist.
+- Senkou Roulette picks from the first 20 trending matches, skipping music videos and titles labeled as promos or trailers. Set a mood and a maximum runtime per episode or film. Spin again for a different title until you have seen the full set. A link like `/?roulette=mystery&minutes=10` shares the filters, and each visitor draws their own pick.
 - Sidebar-first Anime, Manga, and Characters routes that preload AniList data in loaders, hydrate client search from URL params, and reuse cached list data inside detail panels.
 - A universal `/search` route with Search Plus Ultra scope, format/season/year controls, category chips, shareable URL state, and empty/error handling.
 - Auth preview: email/password registration + login with bcrypt hashes stored in Postgres, cookie sessions driven by `SESSION_SECRET`, and watchlist add/remove actions.
 - Profile polish: system-generated "Joined Since" metadata alongside editable profile fields.
-- UX polish: skeleton grids, lazy media, spotlight carousels, retry/backoff messaging on AniList hiccups, hero placeholder rotation (paused on focus), and hotkeys (`Cmd/Ctrl+K`, `Cmd/Ctrl+S`, Shift+?).
+- UX polish: skeleton grids, lazy media, spotlight carousels, retry/backoff messaging on AniList hiccups, a reduced-motion option for the reel, and hotkeys (`Cmd/Ctrl+K`, `Cmd/Ctrl+S`, Shift+?).
 - i18n: Full internationalization with English and Japanese translations using `i18next` + `react-i18next`, browser language detection, and localStorage persistence.
 - PWA-ready: Web app manifest, service worker with network-first API caching and cache-first image strategy, and offline fallback for AniList data.
 - Theme toggle: Dark/light mode switching with localStorage persistence and Radix color tokens.

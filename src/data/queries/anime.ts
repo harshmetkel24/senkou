@@ -4,7 +4,7 @@ import type { SearchMediaFormat, SearchSeason } from "@/lib/constants/search";
 import { sanitizeDescription, sanitizeSearchTerm } from "./utils";
 
 const TRENDING_ANIME_QUERY = /* GraphQL */ `
-  query TrendingAnime($page: Int!, $perPage: Int!, $genre: String) {
+  query TrendingAnime($page: Int!, $perPage: Int!, $genre: String, $under: Int) {
     Page(page: $page, perPage: $perPage) {
       pageInfo {
         total
@@ -16,6 +16,7 @@ const TRENDING_ANIME_QUERY = /* GraphQL */ `
       media(
         type: ANIME
         genre: $genre
+        duration_lesser: $under
         sort: [TRENDING_DESC, SCORE_DESC]
         status_in: [RELEASING, FINISHED]
         isAdult: false
@@ -153,10 +154,11 @@ export const fetchTrendingAnime = async (
   page = 1,
   perPage = 20,
   genre?: string,
+  minutes?: number,
 ): Promise<AnimeListPage> => {
   const data = await fetchAniList<AnimePageQueryResult>({
     query: TRENDING_ANIME_QUERY,
-    variables: { page, perPage, genre },
+    variables: { page, perPage, genre, under: minutes ? minutes + 1 : undefined },
   });
 
   return {
