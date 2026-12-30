@@ -4,5 +4,14 @@
   "trending": "Trending Now",
   "popular": "Most Popular",
   "topRated": "Top Rated",
-  "seasonal": "This Season"
+  "seasonal": "This Season",
+  "moods": {
+    "label": "Browse by mood",
+    "all": "All",
+    "unwind": "Unwind",
+    "laugh": "Make me laugh",
+    "rush": "Adrenaline",
+    "romance": "Romance",
+    "mystery": "Mystery"
+  }
 }

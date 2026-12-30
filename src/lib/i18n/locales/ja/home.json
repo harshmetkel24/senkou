@@ -4,5 +4,14 @@
   "trending": "トレンド",
   "popular": "人気",
   "topRated": "高評価",
-  "seasonal": "今期のアニメ"
+  "seasonal": "今期のアニメ",
+  "moods": {
+    "label": "気分で探す",
+    "all": "すべて",
+    "unwind": "のんびり",
+    "laugh": "笑いたい",
+    "rush": "ハラハラ",
+    "romance": "恋愛",
+    "mystery": "謎解き"
+  }
 }

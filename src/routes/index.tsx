@@ -1,5 +1,8 @@
 import { infiniteQueryOptions, useSuspenseInfiniteQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { Coffee, Heart, Lightning, MaskHappy, Detective, TrendUp } from "@phosphor-icons/react";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
 import { Image } from "@unpic/react";
 import { Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,10 +23,22 @@ import { fetchTrendingAnime, type AnimeListItem } from "@/data/queries/anime";
 import { useWatchlistAdd } from "@/hooks/use-watchlist-add";
 import { useAuth } from "@/hooks/useAuth";
 
-const trendingAnimeInfiniteQueryOptions = () =>
+const moodSchema = z.enum(["all", "unwind", "laugh", "rush", "romance", "mystery"]);
+const moods = {
+  all: [TrendUp, undefined],
+  unwind: [Coffee, "Slice of Life"],
+  laugh: [MaskHappy, "Comedy"],
+  rush: [Lightning, "Action"],
+  romance: [Heart, "Romance"],
+  mystery: [Detective, "Mystery"],
+} as const;
+
+const trendingAnimeInfiniteQueryOptions = (mood: z.infer<typeof moodSchema> = "all") =>
   infiniteQueryOptions({
-    queryKey: ["anime", "trending", "infinite"],
-    queryFn: ({ pageParam }) => fetchTrendingAnime(pageParam, 20),
+    queryKey: mood === "all"
+      ? ["anime", "trending", "infinite"]
+      : ["anime", "trending", "infinite", mood],
+    queryFn: ({ pageParam }) => fetchTrendingAnime(pageParam, 20, moods[mood][1]),
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.pageInfo.hasNextPage
@@ -33,9 +48,11 @@ const trendingAnimeInfiniteQueryOptions = () =>
   });
 
 export const Route = createFileRoute("/")({
-  loader: ({ context }) =>
+  validateSearch: z.object({ mood: moodSchema.optional().catch(undefined) }),
+  loaderDeps: ({ search }) => ({ mood: search.mood }),
+  loader: ({ context, deps }) =>
     context.queryClient.prefetchInfiniteQuery(
-      trendingAnimeInfiniteQueryOptions(),
+      trendingAnimeInfiniteQueryOptions(deps.mood),
     ),
   component: App,
   pendingComponent: PendingComponent,
@@ -50,9 +67,10 @@ export const Route = createFileRoute("/")({
 
 function App() {
   const { t } = useTranslation("home");
+  const { mood = "all" } = Route.useSearch();
   const { user } = useAuth();
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    useSuspenseInfiniteQuery(trendingAnimeInfiniteQueryOptions());
+    useSuspenseInfiniteQuery(trendingAnimeInfiniteQueryOptions(mood));
   const [activeMedia, setActiveMedia] = useState<MediaDetailData | undefined>();
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const watchlistActions = useWatchlistAdd({
@@ -106,6 +124,21 @@ function App() {
           <h2 className="text-2xl font-bold text-center mb-6">
             {t("trending")}
           </h2>
+          <nav aria-label={t("moods.label")} className="mb-6 flex flex-wrap justify-center gap-2">
+            {moodSchema.options.map((key) => {
+              const [Icon] = moods[key];
+              return (
+                <Button key={key} asChild variant={key === mood ? "default" : "outline"}
+                  className="h-11 rounded-full motion-reduce:transition-none">
+                  <Link to="/" search={{ mood: key === "all" ? undefined : key }}
+                    activeOptions={{ exact: true }} resetScroll={false} preload={false}>
+                    <Icon aria-hidden weight={key === mood ? "fill" : "regular"} />
+                    {t(`moods.${key}`)}
+                  </Link>
+                </Button>
+              );
+            })}
+          </nav>
           <InfiniteMediaGrid
             pages={data.pages}
             onSelect={handleSelect}

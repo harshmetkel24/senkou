@@ -36,6 +36,8 @@ Senkou (線光) is an IMDB-style experience for anime, manga, and characters. St
 
 ## Features
 
+- Filter trending anime by mood. Share a link like `/?mood=unwind` for slice-of-life picks, or select All to reset.
+
 - Home hero with `Cmd/Ctrl+K` quick search, rotating trending placeholder prompts, a trending grid, and a signed-in watchlist shelf (Neon + Drizzle).
 - Sidebar-first Anime, Manga, and Characters routes that preload AniList data in loaders, hydrate client search from URL params, and reuse cached list data inside detail panels.
 - A universal `/search` route with Search Plus Ultra scope, format/season/year controls, category chips, shareable URL state, and empty/error handling.
