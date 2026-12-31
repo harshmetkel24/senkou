@@ -1,11 +1,11 @@
+import { SEARCH_ANIME_FORMAT_VALUES } from "@/lib/constants/search";
 import {
   infiniteQueryOptions,
   useInfiniteQuery,
   useSuspenseInfiniteQuery,
 } from "@tanstack/react-query";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Image } from "@unpic/react";
-import Autoplay from "embla-carousel-autoplay";
 import { Activity, Film, RefreshCw, Sparkles, Wand2 } from "@/lib/icons";
 import { useMemo, useState } from "react";
 import { z } from "zod";
@@ -19,7 +19,6 @@ import {
 } from "@/components/media/media-detail-panel";
 import { InfiniteMediaGrid } from "@/components/media/infinite-media-grid";
 import { MediaGridSkeleton } from "@/components/media/media-grid";
-import { SearchPlusUltraCallout } from "@/components/search/search-plus-ultra-callout";
 import { SearchResultsPanel } from "@/components/search/search-results-panel";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +32,7 @@ import { fetchAnimeSearch, fetchTrendingAnime } from "@/data/queries/anime";
 import { useSpotlightDeck } from "@/hooks/use-spotlight-deck";
 import { useWatchlistAdd } from "@/hooks/use-watchlist-add";
 import { deriveRelatedResults } from "@/lib/search-helpers";
+import { queryParam, seasonParam, yearParam } from "@/lib/search-params";
 
 const trendingAnimeInfiniteQueryOptions = () =>
   infiniteQueryOptions({
@@ -47,18 +47,19 @@ const trendingAnimeInfiniteQueryOptions = () =>
   });
 
 const searchSchema = z.object({
-  q: z
-    .string()
-    .trim()
-    .max(60, "Search queries are capped at 60 characters")
-    .optional()
-    .transform((value) => (value && value.length ? value : undefined)),
+  format: z.enum(SEARCH_ANIME_FORMAT_VALUES).optional().catch(undefined),
+  season: seasonParam,
+  year: yearParam,
+  q: queryParam,
 });
 
-const searchAnimeInfiniteQueryOptions = (query: string) =>
+const hasSearch = ({ q, format, season, year }: z.infer<typeof searchSchema>) =>
+  Boolean(q || format || season || year);
+
+const searchAnimeInfiniteQueryOptions = (query: string | undefined, { format, season, year }: z.infer<typeof searchSchema>) =>
   infiniteQueryOptions({
-    queryKey: ["anime", "search", query],
-    queryFn: ({ pageParam }) => fetchAnimeSearch(query, pageParam, 24),
+    queryKey: ["anime", "search", query, format, season, year],
+    queryFn: ({ pageParam }) => fetchAnimeSearch(query, pageParam, 24, { format, season, seasonYear: year }),
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.pageInfo.hasNextPage
@@ -69,18 +70,18 @@ const searchAnimeInfiniteQueryOptions = (query: string) =>
 
 export const Route = createFileRoute("/anime")({
   validateSearch: (search) => searchSchema.parse(search ?? {}),
-  loader: ({ context, search }) => {
-    const resolvedSearch = search ?? {};
+  loaderDeps: ({ search }) => search,
+  loader: ({ context, deps: resolvedSearch, preload }) => {
     const tasks = [
       context.queryClient.prefetchInfiniteQuery(
         trendingAnimeInfiniteQueryOptions(),
       ),
     ];
 
-    if (resolvedSearch.q) {
+    if (hasSearch(resolvedSearch) && (preload || import.meta.env.SSR)) {
       tasks.push(
         context.queryClient.prefetchInfiniteQuery(
-          searchAnimeInfiniteQueryOptions(resolvedSearch.q),
+          searchAnimeInfiniteQueryOptions(resolvedSearch.q, resolvedSearch),
         ),
       );
     }
@@ -104,6 +105,8 @@ function AnimeRoute() {
     data,
     isFetching,
     isFetchingNextPage,
+    isFetchNextPageError,
+    error,
     fetchNextPage,
     hasNextPage,
   } = useSuspenseInfiniteQuery(trendingAnimeInfiniteQueryOptions());
@@ -113,18 +116,10 @@ function AnimeRoute() {
     kind: "ANIME",
     activeMediaId: activeMedia?.id,
   });
-  const [autoplayPlugin] = useState(() => Autoplay({ delay: 2000 }));
-  const { q: searchQuery } = Route.useSearch();
+  const filters = Route.useSearch();
+  const { q: searchQuery } = filters;
   const normalizedSearchQuery = searchQuery ?? "";
-  const plusUltraSearch = {
-    to: "/search",
-    search: () => ({
-      q: normalizedSearchQuery || undefined,
-      categories: "anime",
-    }),
-  };
-
-  const shouldShowSearch = Boolean(searchQuery);
+  const shouldShowSearch = hasSearch(filters);
   const {
     data: searchData,
     status: searchStatus,
@@ -132,34 +127,22 @@ function AnimeRoute() {
     isFetchingNextPage: isSearchFetchingNextPage,
     fetchNextPage: fetchSearchNextPage,
     hasNextPage: hasSearchNextPage,
-    isError: isSearchError,
+    isError: searchFailed,
+    isFetchNextPageError: searchNextFailed,
     error: searchError,
     refetch: refetchSearch,
   } = useInfiniteQuery({
-    ...searchAnimeInfiniteQueryOptions(normalizedSearchQuery),
+    ...searchAnimeInfiniteQueryOptions(searchQuery, filters),
     enabled: shouldShowSearch,
   });
 
   const { spotlightItems, shuffleSpotlights } = useSpotlightDeck(
     data.pages[0]?.items ?? [],
   );
+  const isSearchError = searchFailed && !searchNextFailed;
   const allSearchItems = searchData?.pages.flatMap((p) => p.items) ?? [];
-  const searchTotal = searchData?.pages[0]?.pageInfo.total ?? 0;
-  const isInitialSearch =
-    shouldShowSearch && searchStatus === "pending" && !searchData;
-  const showSkeleton = isInitialSearch;
-  const showSearchResults =
-    shouldShowSearch &&
-    !showSkeleton &&
-    !isSearchError &&
-    allSearchItems.length > 0;
-  const showEmptyState =
-    shouldShowSearch &&
-    !showSkeleton &&
-    !isSearchError &&
-    allSearchItems.length === 0;
 
-  const { visible: curatedResults, suggestions: relatedSuggestions } = useMemo(
+  const { suggestions: relatedSuggestions } = useMemo(
     () =>
       deriveRelatedResults(
         allSearchItems,
@@ -170,14 +153,6 @@ function AnimeRoute() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [searchData, normalizedSearchQuery],
   );
-
-  const searchDescription = searchTotal
-    ? `${searchTotal} total results loaded straight from AniList.`
-    : "Search results update instantly as you refine the query.";
-  const errorDescription =
-    searchError instanceof Error
-      ? searchError.message
-      : "AniList rejected the request. Retry or adjust the keyword.";
 
   const handleSelect = (media: MediaDetailData) => {
     setActiveMedia(media);
@@ -191,10 +166,7 @@ function AnimeRoute() {
   const handleClearSearch = () => {
     navigate({
       to: "/anime",
-      search: (prev) => ({
-        ...prev,
-        q: undefined,
-      }),
+      search: searchQuery ? { ...filters, q: undefined } : {},
     });
   };
 
@@ -202,78 +174,59 @@ function AnimeRoute() {
     <main className="relative min-h-screen px-4 py-10 md:px-10">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 opacity-50"
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-50"
       >
         <div className="absolute inset-x-0 top-10 mx-auto h-64 max-w-5xl rounded-full bg-amber-500/10 blur-[150px]" />
         <div className="absolute bottom-10 left-8 h-48 w-48 rounded-full bg-yellow-500/10 blur-3xl" />
       </div>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-12">
-        {!shouldShowSearch ? (
-          <SearchPlusUltraCallout
-            action={
-              <Button asChild className="rounded-full">
-                <Link {...plusUltraSearch}>Go for Anime</Link>
-              </Button>
-            }
-          />
-        ) : null}
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-7">
         {shouldShowSearch ? (
           <SearchResultsPanel
-            heading={`Matches for "${normalizedSearchQuery}"`}
-            description={searchDescription}
+            query={searchQuery}
+            filters={filters}
+            count={allSearchItems.length}
+            hasMore={hasSearchNextPage}
             isSearching={isSearchFetching && !isSearchFetchingNextPage}
-            showSkeleton={showSkeleton}
+            isPending={searchStatus === "pending"}
             skeleton={<MediaGridSkeleton />}
-            isError={Boolean(searchQuery) && isSearchError}
-            errorTitle="Could not search AniList right now"
-            errorDescription={errorDescription}
-            showEmpty={Boolean(searchQuery) && showEmptyState}
-            emptyTitle={`Nothing matched "${normalizedSearchQuery}"`}
-            emptyDescription="Try using a different spelling or jump back to the trending list."
+            error={isSearchError ? searchError : null}
             onRetry={() => refetchSearch()}
             onClear={handleClearSearch}
-            actions={
-              <Button asChild variant="outline" className="rounded-2xl">
-                <Link {...plusUltraSearch}>Search Plus Ultra</Link>
-              </Button>
-            }
-            showResults={showSearchResults}
-            renderGrid={() => (
-              <InfiniteMediaGrid
-                pages={searchData!.pages}
-                onSelect={handleSelect}
-                fetchNextPage={fetchSearchNextPage}
-                hasNextPage={hasSearchNextPage}
-                isFetchingNextPage={isSearchFetchingNextPage}
-              />
-            )}
             suggestions={
-              relatedSuggestions.length
+              searchQuery && relatedSuggestions.length
                 ? {
-                    heading: "Quick pivots",
                     items: relatedSuggestions,
                     getLabel: (item) => item.title,
                     onSelect: (item) =>
                       navigate({
                         to: "/anime",
-                        search: (prev) => ({ ...(prev ?? {}), q: item.title }),
+                        search: { ...filters, q: item.title },
                       }),
                   }
                 : undefined
             }
+          >
+          <InfiniteMediaGrid
+            pages={searchData?.pages ?? []}
+            onSelect={handleSelect}
+            fetchNextPage={fetchSearchNextPage}
+            hasNextPage={hasSearchNextPage}
+            isFetchingNextPage={isSearchFetchingNextPage}
+            nextPageError={searchNextFailed ? searchError : null}
           />
+          </SearchResultsPanel>
         ) : spotlightItems.length ? (
           <section className="space-y-4">
             <Carousel
-              className="overflow-hidden rounded-2xl border border-border/60 bg-card/70 shadow-(--shadow-immersive) md:h-[520px]"
-              opts={{ loop: true }}
-              plugins={[autoplayPlugin]}
+              singleSlide
+              className="overflow-hidden rounded-2xl border border-border/60 bg-card/70 shadow-(--shadow-immersive)"
+              opts={{ loop: true, breakpoints: { "(prefers-reduced-motion: reduce)": { duration: 0 } } }}
             >
-              <CarouselContent className="md:h-full">
-                {spotlightItems.map((spotlight) => (
-                  <CarouselItem key={spotlight.id} className="md:h-full">
-                    <article className="relative overflow-hidden rounded-2xl md:h-full">
+              <CarouselContent className="self-stretch">
+                {spotlightItems.map((spotlight, index) => (
+                  <CarouselItem key={index} className="self-stretch">
+                    <article className="relative h-full overflow-hidden rounded-2xl">
                       <div className="absolute inset-0">
                         <Image
                           src={spotlight.bannerImage ?? spotlight.coverImage}
@@ -283,10 +236,10 @@ function AnimeRoute() {
                           className="h-full w-full object-cover opacity-70"
                           loading="lazy"
                         />
-                        <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/60 to-black/30" />
+                        <div className="absolute inset-0 bg-linear-to-r from-black/90 via-black/70 to-black/40" />
                       </div>
-                      <div className="relative grid gap-8 px-8 py-10 md:h-full md:grid-cols-[1.2fr_minmax(0,0.8fr)] md:px-12 md:py-14">
-                        <div className="space-y-5 text-white">
+                      <div className="relative grid grid-cols-1 gap-5 px-4 py-7 h-full lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] md:px-12 md:py-14">
+                        <div className="min-w-0 space-y-4 text-white wrap-anywhere">
                           <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1 text-xs uppercase tracking-[0.35em] text-white/70">
                             <Sparkles className="h-4 w-4" />
                             Trending spotlight
@@ -294,12 +247,12 @@ function AnimeRoute() {
                           <h1 className="text-3xl font-black leading-tight md:text-4xl">
                             {spotlight.title}
                           </h1>
-                          <p className="text-sm text-white/80 md:text-base line-clamp-5">
+                          <p className="text-sm text-white/95 md:text-base line-clamp-3">
                             {spotlight.description ??
                               "Dive into the latest cinematic anime experiences curated straight from AniList's live charts."}
                           </p>
 
-                          <div className="flex flex-wrap gap-3 text-xs uppercase tracking-[0.35em] text-white/80">
+                          <div className="hidden flex-wrap gap-3 text-xs uppercase tracking-wider text-white/95 lg:flex">
                             {spotlight.genres.slice(0, 3).map((genre) => (
                               <span
                                 key={genre}
@@ -313,7 +266,7 @@ function AnimeRoute() {
                           <div className="flex flex-wrap gap-4 pb-2 md:pb-0">
                             <Button
                               type="button"
-                              className="rounded-2xl bg-primary/90 px-6 py-5 text-base"
+                              className="h-11 rounded-2xl px-4 text-base"
                               onClick={() => handleSelect(spotlight)}
                               data-carousel-interactive="true"
                             >
@@ -323,18 +276,18 @@ function AnimeRoute() {
 
                             <Button
                               type="button"
-                              variant="ghost"
-                              className="rounded-2xl border border-white/20 px-6 py-5 text-base text-white hover:bg-white/10"
+                              variant="icon"
+                              className="h-11 rounded-2xl border border-white/40 bg-black/60 px-4 text-base text-white hover:bg-black/85"
                               data-carousel-interactive="true"
                               onClick={shuffleSpotlights}
                             >
                               <Wand2 className="h-5 w-5" />
-                              Surprise me
+                              Shuffle spotlight
                             </Button>
                           </div>
                         </div>
 
-                        <div className="grid gap-4 md:grid-cols-2">
+                        <div className="hidden content-center gap-3 lg:grid xl:grid-cols-2">
                           <HighlightCard
                             label="Audience score"
                             value={
@@ -379,8 +332,8 @@ function AnimeRoute() {
                   </CarouselItem>
                 ))}
               </CarouselContent>
-              <CarouselPrevious className="hidden md:flex" />
-              <CarouselNext className="hidden md:flex" />
+              <CarouselPrevious className="left-1 hidden size-10 md:flex" />
+              <CarouselNext className="right-1 hidden size-10 md:flex" />
             </Carousel>
           </section>
         ) : null}
@@ -411,6 +364,7 @@ function AnimeRoute() {
             fetchNextPage={fetchNextPage}
             hasNextPage={hasNextPage}
             isFetchingNextPage={isFetchingNextPage}
+            nextPageError={isFetchNextPageError ? error : null}
           />
         </section>
       </div>

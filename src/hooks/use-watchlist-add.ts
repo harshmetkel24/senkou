@@ -4,10 +4,12 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 
 import type { MediaDetailData } from "@/components/media/media-detail-panel";
 import { toast } from "@/components/ui/sonner";
+import { usePageTranslation } from "@/lib/i18n";
 import { useAuth } from "@/hooks/useAuth";
 import {
   addToWatchlistFn,
@@ -32,6 +34,8 @@ export function useWatchlistAdd({
   kind,
   activeMediaId,
 }: UseWatchlistAddOptions) {
+  const navigate = useNavigate();
+  const { t } = usePageTranslation("watchlist");
   const { user } = useAuth();
   const addToWatchlist = useServerFn(addToWatchlistFn);
   const removeFromWatchlist = useServerFn(removeFromWatchlistFn);
@@ -93,20 +97,16 @@ export function useWatchlistAdd({
       }
       queryClient.invalidateQueries({ queryKey: ["watchlist", "self"] });
       toast.success(
-        result?.alreadyExists ? "Already in watchlist" : "Added to watchlist",
-        {
-          description: `${media.title} ${
-            result?.alreadyExists ? "is already saved." : "is now saved."
-          }`,
-        }
+        t(result?.alreadyExists ? "exists" : "added"),
+        { description: media.title }
       );
     },
     onError: (error) => {
       const description =
         error instanceof Error
           ? error.message
-          : "Unable to save this title right now.";
-      toast.error("Watchlist update failed", { description });
+          : t("updateFailedHint");
+      toast.error(t("updateFailed"), { description });
     },
   });
 
@@ -127,16 +127,16 @@ export function useWatchlistAdd({
           previous
       );
       queryClient.invalidateQueries({ queryKey: ["watchlist", "self"] });
-      toast.success("Removed from watchlist", {
-        description: `${variables.title} cleared from your shelf.`,
+      toast.success(t("removed"), {
+        description: variables.title,
       });
     },
     onError: (error) => {
       const description =
         error instanceof Error
           ? error.message
-          : "Unable to remove this watchlist entry right now.";
-      toast.error("Remove failed", { description });
+          : t("updateFailedHint");
+      toast.error(t("updateFailed"), { description });
     },
   });
 
@@ -144,9 +144,7 @@ export function useWatchlistAdd({
     if (mutation.isPending || removeMutation.isPending) return;
 
     if (!user) {
-      toast.error("Sign in to save this title", {
-        description: "Log in to keep your watchlist in sync.",
-      });
+      void navigate({ to: "/login" });
       return;
     }
 
@@ -166,20 +164,20 @@ export function useWatchlistAdd({
   const addIsLoading = mutation.isPending || removeMutation.isPending;
 
   const addLabel = mutation.isPending
-    ? "Saving..."
+    ? t("saving")
     : removeMutation.isPending
-    ? "Removing..."
+    ? t("removing")
     : user
     ? activeEntry
-      ? "Remove from watchlist"
-      : "Add to watchlist"
-    : "Sign in to add";
+      ? t("remove")
+      : t("add")
+    : t("signInToAdd");
 
   const addHelperText = user
     ? activeEntry
-      ? "Already in your watchlist."
-      : "Save this pick to revisit from your home feed."
-    : "Sign in to stash this pick in your watchlist.";
+      ? t("savedHint")
+      : t("saveHint")
+    : undefined;
 
   return {
     onAddToWatchlist: handleAddToWatchlist,

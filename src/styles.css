@@ -65,15 +65,15 @@ code {
   --popover-foreground: var(--yellow-9);
   --primary: var(--yellow-9);
   --primary-foreground: var(--slate-1);
-  --primary-hover: var(--yellow-1);
-  --primary-pressed: var(--yellow-11);
+  --primary-hover: var(--yellow-10);
+  --primary-pressed: var(--amber-10);
   --primary-muted: var(--yellow-4);
   --secondary: var(--gray-8);
   --secondary-foreground: var(--gray-1);
   --secondary-hover: var(--gray-9);
   --secondary-pressed: var(--gray-10);
   --muted: var(--slate-4);
-  --muted-foreground: var(--gray-9);
+  --muted-foreground: var(--slate-11);
   --accent: var(--amber-9);
   --accent-foreground: var(--amber-1);
   --accent-hover: var(--amber-10);
@@ -125,7 +125,7 @@ code {
   --muted: var(--gray-4);
   --muted-foreground: var(--gray-11);
   --accent: var(--amber-10);
-  --accent-foreground: var(--amber-1);
+  --accent-foreground: var(--gray-12);
   --accent-hover: var(--amber-8);
   --accent-pressed: var(--amber-11);
   --destructive: var(--orange-9);

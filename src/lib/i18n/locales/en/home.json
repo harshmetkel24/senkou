@@ -41,5 +41,26 @@
     "MOVIE": "Movie",
     "SPECIAL": "Special",
     "MUSIC": "Music video"
-  }
+  },
+  "watch": "Where to watch",
+  "region": "Select region",
+  "autoRegion": "Auto · {{country}}",
+  "noRegion": "No region",
+  "regionHint": "Region estimated from your device’s time zone.",
+  "checking": "Checking official links…",
+  "lookupFailed": "Couldn’t check AniList right now.",
+  "noLinks": "No confirmed links yet. This title may still be available.",
+  "checked": "Listed by JustWatch on {{date}}. Seasons and plans vary.",
+  "unconfirmed": "AniList links · Local availability unconfirmed.",
+  "retry": "Try again",
+  "checkGuide": "Check {{region}} on JustWatch",
+  "newYear": "New Year {{year}}",
+  "christmas": "Merry Christmas",
+  "hideSeason": "Hide seasonal theme",
+  "showSeason": "Show seasonal theme",
+  "ticket": "Your ticket",
+  "extra": "Bonus or special episode. You may want to watch the main series first.",
+  "longer": "Try up to 25 minutes",
+  "openPlatform": "Open {{name}} in a new tab",
+  "watchAccess": "No Senkou account needed. Provider subscriptions may apply."
 }

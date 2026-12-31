@@ -1,7 +1,7 @@
 import { FormEvent } from "react";
 
 import { useMutation } from "@tanstack/react-query";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ export const Route = createFileRoute("/login")({
 
 function RouteComponent() {
   const navigate = useNavigate();
+  const router = useRouter();
   const login = useServerFn(loginFn);
   const loginMutation = useMutation({
     mutationFn: async (payload: {
@@ -34,7 +35,7 @@ function RouteComponent() {
     }) => {
       return await login({ data: payload });
     },
-    onSuccess: (response) => {
+    onSuccess: async (response) => {
       if (!response?.success) {
         toast.error("Login failed", {
           description: "Please try again in a moment.",
@@ -45,7 +46,8 @@ function RouteComponent() {
       toast.success("Signed in", {
         description: "Redirecting you to your dashboard.",
       });
-      navigate({ to: "/" });
+      await router.invalidate();
+      await navigate({ to: "/" });
     },
     onError: (error) => {
       const description =

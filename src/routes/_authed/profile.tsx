@@ -27,7 +27,7 @@ import { updateUserFn } from "@/lib/server/user";
 import { getWatchlistStatsFn } from "@/lib/server/watchlist";
 import type { UserInfo } from "@/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { BookMarked } from "@/lib/icons";
 import { useCallback, useState } from "react";
@@ -37,6 +37,7 @@ export const Route = createFileRoute("/_authed/profile")({
 });
 
 function ProfilePage() {
+  const router = useRouter();
   const { user } = useAuth();
   const userId = user?.id;
   const updateUser = useServerFn(updateUserFn);
@@ -113,6 +114,7 @@ function ProfilePage() {
         return;
       }
 
+      void router.invalidate();
       const updatedUserInfo: UserInfo = {
         displayName: response.user.displayName || "",
         email: response.user.email || "",

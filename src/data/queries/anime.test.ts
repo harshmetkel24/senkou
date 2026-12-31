@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { fetchAniList } from "@/lib/anilist-client";
-import { fetchTrendingAnime } from "./anime";
+import { fetchAnimeSearch, fetchTrendingAnime } from "./anime";
 
 vi.mock("@/lib/anilist-client", () => ({
   fetchAniList: vi.fn(async () => ({ Page: { media: [], pageInfo: {} } })),
@@ -25,4 +25,18 @@ it("includes an episode exactly as long as the time limit", async () => {
     query: expect.stringContaining("duration_lesser: $under"),
     variables: { page: 1, perPage: 20, genre: "Mystery", under: 11 },
   });
+});
+
+it("browses by popularity without a name and keeps paused and announced titles", async () => {
+  await fetchAnimeSearch(undefined, 1, 24, { season: "FALL", seasonYear: 2027 });
+  const [request] = vi.mocked(fetchAniList).mock.lastCall!;
+  expect(request.variables).toEqual({
+    page: 1,
+    perPage: 24,
+    sort: ["POPULARITY_DESC"],
+    season: "FALL",
+    seasonYear: 2027,
+  });
+  expect(request.query).toContain("status_not: CANCELLED");
+  expect(request.query).not.toContain("status_in");
 });

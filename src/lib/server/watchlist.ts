@@ -229,7 +229,7 @@ export const getWatchlistStatsFn = createServerFn({ method: "GET" }).handler(
       return null;
     }
 
-    const [{ db }, { watchlistEntriesTable }, { eq, sql, count }] =
+    const [{ db }, { watchlistEntriesTable }, { eq, count }] =
       await Promise.all([
         import("@/db"),
         import("@/db/schema"),

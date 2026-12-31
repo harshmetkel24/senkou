@@ -7,18 +7,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { supportedLanguages, type SupportedLanguage } from "@/lib/i18n";
+import { supportedLanguages, type SupportedLanguage, usePageTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Check, Globe } from "@/lib/icons";
-import { useTranslation } from "react-i18next";
 
 interface LanguageSwitcherProps {
   collapsed?: boolean;
 }
 
 export function LanguageSwitcher({ collapsed = false }: LanguageSwitcherProps) {
-  const { i18n, t } = useTranslation("settings");
-  const currentCode = (i18n.language || "en").split(
+  const { i18n, t, language } = usePageTranslation("settings");
+  const currentCode = (language || "en").split(
     "-"
   )[0] as SupportedLanguage;
   const currentLanguage =
@@ -28,9 +27,6 @@ export function LanguageSwitcher({ collapsed = false }: LanguageSwitcherProps) {
   const handleChange = (code: SupportedLanguage) => {
     if (code === currentCode) return;
     i18n.changeLanguage(code);
-    if (typeof document !== "undefined") {
-      document.documentElement.lang = code;
-    }
   };
 
   return (

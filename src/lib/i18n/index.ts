@@ -1,6 +1,7 @@
 import i18n, { type Resource } from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
-import { initReactI18next } from "react-i18next";
+import { useSyncExternalStore } from "react";
+import { initReactI18next, useTranslation } from "react-i18next";
 
 import enAnime from "./locales/en/anime.json";
 import enAuth from "./locales/en/auth.json";
@@ -107,5 +108,14 @@ i18n.init({
     useSuspense: false,
   },
 });
+
+const subscribe = () => () => {};
+
+// Lazy routes can hydrate after the shell. Match the server language in each boundary.
+export function usePageTranslation(namespace: I18nNamespace = "common") {
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
+  const { i18n, t } = useTranslation(namespace, { lng: hydrated ? undefined : "en" });
+  return { t, i18n, language: hydrated ? i18n.language : "en" };
+}
 
 export default i18n;

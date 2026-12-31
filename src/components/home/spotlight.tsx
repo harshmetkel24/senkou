@@ -1,3 +1,4 @@
+import { SeasonDecoration } from "./season-decoration";
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,7 +10,7 @@ import {
 } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
+import { usePageTranslation } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { useWatchlistAdd } from "@/hooks/use-watchlist-add";
 import { useAuth } from "@/hooks/useAuth";
@@ -21,7 +22,7 @@ interface SpotlightProps {
 }
 
 export function Spotlight({ items, onSelect }: SpotlightProps) {
-  const { t } = useTranslation("home");
+  const { t } = usePageTranslation("home");
   const { user } = useAuth();
   const [index, setIndex] = useState(0);
   const banners = items.filter((item) => item.bannerImage);
@@ -47,6 +48,7 @@ export function Spotlight({ items, onSelect }: SpotlightProps) {
             event.currentTarget.src = title.coverImage;
         }}
       />
+      <SeasonDecoration />
       <div className="spotlight-body">
         <div aria-live="polite" aria-atomic="true">
           <div className="spotlight-kicker">
@@ -66,7 +68,9 @@ export function Spotlight({ items, onSelect }: SpotlightProps) {
             {[
               title.seasonYear,
               title.format && t(`format.${title.format}`, title.format),
-              ...title.genres.slice(0, 2),
+              ...title.genres
+                .slice(0, 2)
+                .map((genre) => t("common:genres." + genre, genre)),
             ]
               .filter(Boolean)
               .map((value) => (

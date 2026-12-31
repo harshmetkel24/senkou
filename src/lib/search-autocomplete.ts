@@ -7,22 +7,21 @@ import { fetchMangaSearch, type MangaListItem } from "@/data/queries/manga";
 import {
   getSearchCategoryLabel,
   SEARCH_CATEGORY_VALUES,
-  sortSearchCategories,
+  SEARCH_ANIME_FORMAT_VALUES,
+  SEARCH_MANGA_FORMAT_VALUES,
+  type SearchFilters,
   type SearchCategory,
 } from "@/lib/constants/search";
-
-export type SearchAutocompleteScope =
-  | SearchCategory
-  | SearchCategory[]
-  | "all";
 
 export type SearchAutocompleteItem = {
   id: number;
   title: string;
-  subtitle?: string;
   image?: string;
-  category: SearchCategory;
-};
+} & (
+  | { category: "anime"; data: AnimeListItem }
+  | { category: "manga"; data: MangaListItem }
+  | { category: "characters"; data: CharacterListItem }
+);
 
 export type SearchAutocompleteGroup = {
   category: SearchCategory;
@@ -37,47 +36,26 @@ export type SearchAutocompleteResult = {
 
 const AUTOCOMPLETE_PER_CATEGORY = 4;
 
-const createSubtitle = (parts: Array<string | null | undefined>) =>
-  parts.filter(Boolean).join(" • ");
-
 const mapAnimeItem = (item: AnimeListItem): SearchAutocompleteItem => ({
   id: item.id,
+  data: item,
   title: item.title,
-  subtitle: createSubtitle([
-    item.format,
-    item.seasonYear ? item.seasonYear.toString() : null,
-    item.episodes && item.episodeUnit
-      ? `${item.episodes} ${item.episodeUnit}`
-      : item.episodes
-        ? `${item.episodes} ep`
-        : null,
-  ]),
   image: item.coverImage,
   category: "anime",
 });
 
 const mapMangaItem = (item: MangaListItem): SearchAutocompleteItem => ({
   id: item.id,
+  data: item,
   title: item.title,
-  subtitle: createSubtitle([
-    item.format,
-    item.episodes && item.episodeUnit
-      ? `${item.episodes} ${item.episodeUnit}`
-      : null,
-  ]),
   image: item.coverImage,
   category: "manga",
 });
 
 const mapCharacterItem = (item: CharacterListItem): SearchAutocompleteItem => ({
   id: item.id,
+  data: item,
   title: item.name,
-  subtitle:
-    item.nativeName ??
-    item.appearances[0]?.title ??
-    (item.appearances.length > 1
-      ? `${item.appearances.length} appearances`
-      : undefined),
   image: item.image,
   category: "characters",
 });
@@ -109,113 +87,33 @@ const createCharacterGroup = (
   items: items.slice(0, limit).map(mapCharacterItem),
 });
 
-const fetchScopedResults = (
-  scope: SearchCategory,
-  query: string,
-  perCategoryLimit: number,
-) => {
-  if (scope === "anime") {
-    return fetchAnimeSearch(query, 1, perCategoryLimit);
-  }
-
-  if (scope === "manga") {
-    return fetchMangaSearch(query, 1, perCategoryLimit);
-  }
-
-  return fetchCharacterSearch(query, 1, perCategoryLimit);
-};
-
-async function fetchGroupsForCategories(
-  scopes: Iterable<SearchCategory>,
-  query: string,
-  perCategoryLimit: number,
-) {
-  const normalizedScopes = sortSearchCategories(scopes);
-
-  if (!normalizedScopes.length) return [];
-
-  const results = await Promise.all(
-    normalizedScopes.map((category) =>
-      fetchScopedResults(category, query, perCategoryLimit),
-    ),
-  );
-
-  return normalizedScopes
-    .map((category, index) => {
-      const result = results[index];
-
-      if (category === "anime") {
-        return createAnimeGroup(
-          (result.items ?? []) as AnimeListItem[],
-          perCategoryLimit,
-        );
-      }
-      if (category === "manga") {
-        return createMangaGroup(
-          (result.items ?? []) as MangaListItem[],
-          perCategoryLimit,
-        );
-      }
-      return createCharacterGroup(
-        (result.items ?? []) as CharacterListItem[],
-        perCategoryLimit,
-      );
-    })
-    .filter((group) => group.items.length > 0);
-}
-
 export async function fetchSearchAutocomplete(
   query: string,
-  scope: SearchAutocompleteScope,
-  perCategoryLimit = AUTOCOMPLETE_PER_CATEGORY,
+  { categories, format, season, year }: SearchFilters,
 ): Promise<SearchAutocompleteResult> {
-  const trimmedQuery = query.trim();
-
-  if (!trimmedQuery) {
-    return { query: "", groups: [] };
-  }
-
-  if (scope === "all") {
-    const groups = await fetchGroupsForCategories(
-      SEARCH_CATEGORY_VALUES,
-      trimmedQuery,
-      perCategoryLimit,
-    );
-
-    return {
-      query: trimmedQuery,
-      groups,
-    };
-  }
-
-  if (Array.isArray(scope)) {
-    const groups = await fetchGroupsForCategories(
-      scope,
-      trimmedQuery,
-      perCategoryLimit,
-    );
-
-    return {
-      query: trimmedQuery,
-      groups,
-    };
-  }
-
-  const result = await fetchScopedResults(
-    scope,
-    trimmedQuery,
-    perCategoryLimit,
+  query = query.trim();
+  if (!query) return { query, groups: [] };
+  const scopes = categories.length ? categories : SEARCH_CATEGORY_VALUES;
+  const limit = AUTOCOMPLETE_PER_CATEGORY;
+  const groups = await Promise.all(
+    scopes.map(async (category) => {
+      if (category === "anime") {
+        const result = await fetchAnimeSearch(query, 1, limit, {
+          format: SEARCH_ANIME_FORMAT_VALUES.find((f) => f === format),
+          season,
+          seasonYear: year,
+        });
+        return createAnimeGroup(result.items, limit);
+      }
+      if (category === "manga") {
+        const result = await fetchMangaSearch(query, 1, limit, {
+          format: SEARCH_MANGA_FORMAT_VALUES.find((f) => f === format),
+        });
+        return createMangaGroup(result.items, limit);
+      }
+      const result = await fetchCharacterSearch(query, 1, limit);
+      return createCharacterGroup(result.items, limit);
+    }),
   );
-
-  const group =
-    scope === "anime"
-      ? createAnimeGroup(result.items, perCategoryLimit)
-      : scope === "manga"
-        ? createMangaGroup(result.items, perCategoryLimit)
-        : createCharacterGroup(result.items, perCategoryLimit);
-
-  return {
-    query: trimmedQuery,
-    groups: group.items.length ? [group] : [],
-  };
+  return { query, groups: groups.filter((group) => group.items.length) };
 }

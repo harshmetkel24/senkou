@@ -7,7 +7,7 @@ type CharacterGridProps = {
 
 export function CharacterGrid({ items, onSelect }: CharacterGridProps) {
   return (
-    <div className="grid gap-5 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       {items.map((character) => (
         <CharacterCard
           key={character.id}
@@ -21,7 +21,7 @@ export function CharacterGrid({ items, onSelect }: CharacterGridProps) {
 
 export function CharacterGridSkeleton() {
   return (
-    <div className="grid gap-5 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       {Array.from({ length: 4 }).map((_, index) => (
         <div
           key={index}

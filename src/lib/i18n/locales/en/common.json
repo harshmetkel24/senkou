@@ -7,5 +7,67 @@
   "save": "Save",
   "search": "Search",
   "noResults": "No results found",
-  "viewAll": "View All"
+  "viewAll": "View All",
+  "genres": {
+    "Action": "Action",
+    "Adventure": "Adventure",
+    "Comedy": "Comedy",
+    "Drama": "Drama",
+    "Ecchi": "Ecchi",
+    "Fantasy": "Fantasy",
+    "Horror": "Horror",
+    "Mahou Shoujo": "Mahou Shoujo",
+    "Mecha": "Mecha",
+    "Music": "Music",
+    "Mystery": "Mystery",
+    "Psychological": "Psychological",
+    "Romance": "Romance",
+    "Sci-Fi": "Sci-Fi",
+    "Slice of Life": "Slice of Life",
+    "Sports": "Sports",
+    "Supernatural": "Supernatural",
+    "Thriller": "Thriller"
+  },
+  "status": {
+    "RELEASING": "Ongoing",
+    "FINISHED": "Finished",
+    "NOT_YET_RELEASED": "Coming soon",
+    "HIATUS": "On hiatus"
+  },
+  "units": {
+    "ep": "{{count}} ep",
+    "ch": "{{count}} ch",
+    "vol": "{{count}} vol",
+    "min": "{{count}} min"
+  },
+  "details": {
+    "open": "Open details for {{title}}",
+    "label": "{{title}} details",
+    "close": "Close details",
+    "fallback": "Details",
+    "synopsis": "Synopsis",
+    "noSynopsis": "AniList has no synopsis for this title yet.",
+    "genres": "Genres",
+    "noGenres": "No genres listed",
+    "score": "Score",
+    "scoreValue": "{{value}}% audience",
+    "popularity": "On AniList lists",
+    "Episodes": "Episodes",
+    "Chapters": "Chapters",
+    "Volumes": "Volumes",
+    "runtime": "Runtime",
+    "credits": "Credits",
+    "studios": "Studios",
+    "noCredits": "Credits unavailable",
+    "noStudio": "Studio unavailable",
+    "unreleased": "Not released yet."
+  },
+  "character": {
+    "open": "Open profile for {{name}}",
+    "favorites": "{{value}} favorites",
+    "age": "Age {{age}}",
+    "biography": "Biography",
+    "noBiography": "AniList has no biography for this character yet.",
+    "notable": "Notable appearances"
+  }
 }

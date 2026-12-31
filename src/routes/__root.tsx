@@ -23,12 +23,11 @@ import appCss from "../styles.css?url";
 import { NotFound } from "@/components/helpers/NotFound";
 
 import { getCurrentUserFn } from "@/lib/auth";
-import "@/lib/i18n";
 import { registerServiceWorker } from "@/lib/pwa";
 import type { AuthContextType } from "@/types";
 import type { QueryClient } from "@tanstack/react-query";
 import { ReactNode, useEffect } from "react";
-import { useTranslation } from "react-i18next";
+import { usePageTranslation } from "@/lib/i18n";
 
 interface MyRouterContext {
   queryClient: QueryClient;
@@ -36,6 +35,7 @@ interface MyRouterContext {
 }
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
+  staleTime: 60_000,
   loader: async ({ context }) => {
     const user = (await getCurrentUserFn()) || context.user;
     const userContextValue: AuthContextType = user
@@ -45,7 +45,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
           displayName: user?.displayName,
         }
       : undefined;
-    return { user: userContextValue };
+    return { user: userContextValue, currentYear: new Date().getFullYear() };
   },
   head: () => ({
     meta: [
@@ -107,10 +107,10 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 const pathsToExcludeSidebar = ["/login", "/register"];
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
-  const { i18n } = useTranslation();
-  
+  const { language } = usePageTranslation();
+
   return (
-    <html lang={i18n.language} data-theme="senkou-dark" className="dark">
+    <html lang={language} data-theme="senkou-dark" className="dark">
       <head>
         <HeadContent />
       </head>
@@ -124,9 +124,10 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
 
 function RootComponent() {
   const pathname = useRouterState({
-    select: (state) => state.location.pathname,
+    // Keep the current page and its navigation together while the next route loads.
+    select: (state) => state.matches.at(-1)?.pathname ?? state.location.pathname,
   });
-  const sidebarVisible = pathsToExcludeSidebar.includes(pathname);
+  const hideSidebar = pathsToExcludeSidebar.includes(pathname);
 
   useEffect(() => {
     registerServiceWorker();
@@ -137,7 +138,7 @@ function RootComponent() {
       {/* WIP: enbling this makes input in /login and /register forms unusable */}
       {/* <StarlightBackground /> */}
       <HotkeysHandlers />
-      {!sidebarVisible ? (
+      {!hideSidebar ? (
         <>
           <Sidebar />
           <div className="flex min-h-screen flex-col">

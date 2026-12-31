@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/helpers/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import {
@@ -11,7 +12,7 @@ import { logoutFn } from "@/lib/auth/login";
 import { useSidebarStore } from "@/lib/stores";
 import { cn } from "@/lib/utils";
 import { useMutation } from "@tanstack/react-query";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { Image } from "@unpic/react";
 import {
   BookOpen,
@@ -26,7 +27,7 @@ import {
   Users,
 } from "@/lib/icons";
 import { useEffect } from "react";
-import { useTranslation } from "react-i18next";
+import { usePageTranslation } from "@/lib/i18n";
 import { useAuth } from "../../hooks/useAuth";
 
 const navItems = [
@@ -42,8 +43,8 @@ const authItems = [
 const profileItem = { to: "/profile", labelKey: "profile", icon: User };
 
 export default function Sidebar() {
-  const { t } = useTranslation("nav");
-  const { t: tAuth } = useTranslation("auth");
+  const { t } = usePageTranslation("nav");
+  const { t: tAuth } = usePageTranslation("auth");
   const { user } = useAuth();
 
   const collapsed = useSidebarStore((state) => state.collapsed);
@@ -53,8 +54,6 @@ export default function Sidebar() {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
-
-  const navigate = useNavigate();
 
   const logoutMutation = useMutation({
     mutationFn: logoutFn,
@@ -69,7 +68,8 @@ export default function Sidebar() {
       toast.success(tAuth("logoutSuccess"), {
         description: tAuth("redirecting"),
       });
-      navigate({ to: "/" });
+      // Drop all in-memory account data when switching users.
+      window.location.replace("/");
     },
     onError: (error) => {
       const description =
@@ -88,8 +88,9 @@ export default function Sidebar() {
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent
           id="mobile-sidebar"
+          aria-describedby={undefined}
           side="left"
-          className="w-64 px-0"
+          className="w-64 overflow-y-auto px-0"
           aria-label="Primary navigation"
         >
           <div className="flex h-full flex-col">
@@ -111,24 +112,23 @@ export default function Sidebar() {
                       key={to}
                       asChild
                       variant={isActive ? "secondary" : "ghost"}
-                      className={cn(
-                        "w-full",
-                        collapsed ? "justify-center px-2" : "justify-start"
-                      )}
-                      title={collapsed ? label : undefined}
+                      className="w-full justify-start"
                     >
-                      <Link to={to}>
-                        <Icon
-                          className={`${collapsed ? "" : "mr-2"} h-4 w-4`}
-                        />
-                        {!collapsed && label}
+                      <Link to={to} onClick={() => setMobileOpen(false)}>
+                        <Icon className="mr-2 h-4 w-4" />
+                        {label}
                       </Link>
                     </Button>
                   );
                 })}
               </div>
               <div className="mt-auto flex flex-col gap-2 border-t border-border/60 pb-6 pt-4">
-                <LanguageSwitcher collapsed={false} />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <LanguageSwitcher collapsed={false} />
+                  </div>
+                  <ThemeToggle />
+                </div>
                 {user ? (
                   <>
                     <Link to={profileItem.to}>
@@ -286,7 +286,8 @@ export default function Sidebar() {
                     collapsed ? "justify-center px-2" : "justify-start"
                   )}
                   title={collapsed ? t("logout") : undefined}
-                  onClick={() => logoutFn()}
+                  disabled={logoutMutation.isPending}
+                  onClick={() => logoutMutation.mutate(undefined)}
                 >
                   <LogOut className={cn("h-4 w-4", { "mr-2": !collapsed })} />
                   {!collapsed && t("logout")}

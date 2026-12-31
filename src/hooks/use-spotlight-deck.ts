@@ -12,7 +12,7 @@ export function useSpotlightDeck<T extends Identifiable>(
 ) {
   const desiredSize = Math.max(0, Math.floor(options?.size ?? 5));
   const [selectedIds, setSelectedIds] = useState<Array<T["id"]>>(() =>
-    sampleIds(items, desiredSize),
+    items.slice(0, desiredSize).map(item => item.id),
   );
 
   useEffect(() => {

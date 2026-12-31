@@ -1,6 +1,5 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { Image } from "@unpic/react";
-import _includes from "lodash/includes";
 import { Menu, X } from "@/lib/icons";
 
 import { Button } from "@/components/ui/button";
@@ -14,20 +13,19 @@ export default function Header() {
   const collapsed = useSidebarStore((state) => state.collapsed);
   const mobileOpen = useSidebarStore((state) => state.mobileOpen);
   const setMobileOpen = useSidebarStore((state) => state.setMobileOpen);
-  const location = useLocation();
+  const pathname = useRouterState({
+    select: (state) => state.matches.at(-1)?.pathname ?? state.location.pathname,
+  });
 
   const toggleMobileSidebar = () => setMobileOpen(!mobileOpen);
 
-  const searchBarHidden = _includes(
-    PATHS_TO_HIDE_SEARCH_BAR,
-    location.pathname
-  );
+  const searchBarHidden = PATHS_TO_HIDE_SEARCH_BAR.includes(pathname);
 
   return (
     <header
       className={cn(
-        "border-b border-border bg-background/90 px-4 backdrop-blur md:px-6 transition-all duration-300 flex items-center",
-        collapsed ? "md-[5rem]" : "md:ml-64",
+        "relative z-20 border-b border-border bg-background px-2 md:px-6 transition-all duration-300 flex items-center",
+        collapsed ? "md:ml-20" : "md:ml-64",
         {
           "h-[5rem]": !searchBarHidden,
         }
@@ -65,7 +63,7 @@ export default function Header() {
             ) : null}
           </Link>
         </div>
-        <div className="flex-1 flex justify-center px-4">
+        <div className="min-w-0 flex-1 flex justify-center pl-2 md:px-4">
           {!searchBarHidden && <SearchBar />}
         </div>
       </div>

@@ -6,7 +6,7 @@ import {
 } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
+import { usePageTranslation } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,6 +18,7 @@ import {
 import type { AnimeListItem } from "@/data/queries/anime";
 import {
   drawTitle,
+  isExtra,
   rouletteCandidates,
   moodSchema,
   moods,
@@ -39,7 +40,7 @@ export function Roulette({
   activeMood,
   ...props
 }: RouletteProps & { open: boolean; activeMood?: Mood }) {
-  const { t } = useTranslation("home");
+  const { t } = usePageTranslation("home");
   return (
     <Dialog
       open={open}
@@ -58,9 +59,10 @@ export function Roulette({
 }
 
 function Round({ mood, minutes, preview, onChange, onSelect }: RouletteProps) {
-  const { t } = useTranslation("home");
+  const { t } = usePageTranslation("home");
   const client = useQueryClient();
   const [history, setHistory] = useState<number[]>([]);
+  const [drawNumber, setDrawNumber] = useState(0);
   const [pick, setPick] = useState<AnimeListItem>();
   const [pool, setPool] = useState(preview);
   const [loading, setLoading] = useState(false);
@@ -82,6 +84,7 @@ function Round({ mood, minutes, preview, onChange, onSelect }: RouletteProps) {
       }
       setPool(candidates);
       setHistory(result.history);
+      setDrawNumber(n => n + 1);
       setPick(result.pick);
       setSpinning(
         !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -94,6 +97,7 @@ function Round({ mood, minutes, preview, onChange, onSelect }: RouletteProps) {
   }
 
   const busy = loading || spinning;
+  const extra = pick && isExtra(pick);
   const posters = (pick ? pool : preview).filter(
     (item) => item.id !== pick?.id,
   );
@@ -102,7 +106,7 @@ function Round({ mood, minutes, preview, onChange, onSelect }: RouletteProps) {
 
   return (
     <DialogContent className="roulette-panel">
-      <div>
+      <div className="pr-7">
         <DialogTitle className="flex items-center gap-2 text-2xl font-bold tracking-tight">
           <DiceFive weight="fill" className="roulette-dice" />
           {t("roulette")}
@@ -148,13 +152,16 @@ function Round({ mood, minutes, preview, onChange, onSelect }: RouletteProps) {
           })}
         </div>
         <div className="reel-frame" />
+        {pick && !spinning && <span key={pick.id} className="ticket-sparks">✦</span>}
       </div>
       {pick ? (
-        <div className="min-h-32 text-center" role="status">
+        <div className={spinning ? "min-h-32 text-center" : "pick-ticket"} role="status">
           {spinning ? (
             <p>{t("spinning")}</p>
           ) : (
             <>
+              <div className="ticket-glow" style={{ backgroundColor: pick.color ?? "var(--gold)" }} />
+              <span className="ticket-stub">{t("ticket")} · {String(drawNumber).padStart(2, "0")}</span>
               <h3 className="text-2xl font-bold text-balance leading-tight">
                 {pick.title}
               </h3>
@@ -169,14 +176,16 @@ function Round({ mood, minutes, preview, onChange, onSelect }: RouletteProps) {
                   pick.format && t(`format.${pick.format}`, pick.format),
                   pick.seasonYear,
                   pick.duration && t("minutes", { count: pick.duration }),
-                  pick.genres[0],
+                  pick.genres[0] && t("common:genres." + pick.genres[0], pick.genres[0]),
                 ]
                   .filter(Boolean)
                   .join(" · ")}
               </p>
-              <p className="mt-3 line-clamp-3 text-sm leading-relaxed opacity-80">
-                {pick.description}
-              </p>
+              {extra ? (
+                <p className="mt-3 text-sm leading-relaxed">{t("extra")}</p>
+              ) : (
+                <p className="mt-3 line-clamp-3 text-sm leading-relaxed opacity-80">{pick.description}</p>
+              )}
             </>
           )}
         </div>
@@ -225,6 +234,13 @@ function Round({ mood, minutes, preview, onChange, onSelect }: RouletteProps) {
         </>
       )}
       {error && <p role="alert">{t(error)}</p>}
+      {minutes === 10 && !busy && (error === "empty" || extra) && (
+        <Button variant="link" className="h-10" onClick={() => {
+          setPick(undefined);
+          setError(undefined);
+          onChange(mood, 25);
+        }}>{t("longer")}</Button>
+      )}
       <div className="flex gap-2">
         {pick && (
           <Button

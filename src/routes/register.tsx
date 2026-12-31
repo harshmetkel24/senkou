@@ -1,7 +1,7 @@
 import { FormEvent } from "react";
 
 import { useMutation } from "@tanstack/react-query";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ export const Route = createFileRoute("/register")({
 
 function RouteComponent() {
   const navigate = useNavigate();
+  const router = useRouter();
   const register = useServerFn(registerFn);
   const registerMutation = useMutation({
     mutationFn: async (payload: {
@@ -38,7 +39,7 @@ function RouteComponent() {
     }) => {
       return await register({ data: payload });
     },
-    onSuccess: (response) => {
+    onSuccess: async (response) => {
       if (!response?.success) {
         toast.error("Registration failed", {
           description: "Please try again in a moment.",
@@ -49,7 +50,8 @@ function RouteComponent() {
       toast.success("Account created", {
         description: "Redirecting you to your home feed.",
       });
-      navigate({ to: "/" });
+      await router.invalidate();
+      await navigate({ to: "/" });
     },
     onError: (error) => {
       const description =

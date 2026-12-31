@@ -7,5 +7,67 @@
   "save": "保存",
   "search": "検索",
   "noResults": "結果が見つかりません",
-  "viewAll": "すべて表示"
+  "viewAll": "すべて表示",
+  "genres": {
+    "Action": "アクション",
+    "Adventure": "冒険",
+    "Comedy": "コメディ",
+    "Drama": "ドラマ",
+    "Ecchi": "お色気",
+    "Fantasy": "ファンタジー",
+    "Horror": "ホラー",
+    "Mahou Shoujo": "魔法少女",
+    "Mecha": "メカ",
+    "Music": "音楽",
+    "Mystery": "ミステリー",
+    "Psychological": "心理",
+    "Romance": "恋愛",
+    "Sci-Fi": "SF",
+    "Slice of Life": "日常",
+    "Sports": "スポーツ",
+    "Supernatural": "超自然",
+    "Thriller": "スリラー"
+  },
+  "status": {
+    "RELEASING": "継続中",
+    "FINISHED": "完結",
+    "NOT_YET_RELEASED": "公開予定",
+    "HIATUS": "休止中"
+  },
+  "units": {
+    "ep": "{{count}}話",
+    "ch": "{{count}}章",
+    "vol": "{{count}}巻",
+    "min": "{{count}}分"
+  },
+  "details": {
+    "open": "{{title}}の詳細を見る",
+    "label": "{{title}}の詳細",
+    "close": "詳細を閉じる",
+    "fallback": "詳細",
+    "synopsis": "あらすじ",
+    "noSynopsis": "AniList にあらすじはまだありません。",
+    "genres": "ジャンル",
+    "noGenres": "ジャンル情報なし",
+    "score": "スコア",
+    "scoreValue": "{{value}}%",
+    "popularity": "AniList 登録者数",
+    "Episodes": "話数",
+    "Chapters": "章数",
+    "Volumes": "巻数",
+    "runtime": "再生時間",
+    "credits": "スタッフ",
+    "studios": "制作会社",
+    "noCredits": "スタッフ情報なし",
+    "noStudio": "制作会社情報なし",
+    "unreleased": "まだ公開されていません。"
+  },
+  "character": {
+    "open": "{{name}}のプロフィールを見る",
+    "favorites": "お気に入り {{value}}",
+    "age": "年齢 {{age}}",
+    "biography": "プロフィール",
+    "noBiography": "AniList にプロフィールはまだありません。",
+    "notable": "主な登場作品"
+  }
 }

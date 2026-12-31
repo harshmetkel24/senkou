@@ -3,9 +3,8 @@ import {
   useInfiniteQuery,
   useSuspenseInfiniteQuery,
 } from "@tanstack/react-query";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Image } from "@unpic/react";
-import Autoplay from "embla-carousel-autoplay";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { CharacterPortrait } from "@/components/characters/character-portrait";
 import { Heart, RefreshCw, Sparkles, Star } from "@/lib/icons";
 import { useMemo, useState } from "react";
 import { z } from "zod";
@@ -16,7 +15,6 @@ import { CharacterGridSkeleton } from "@/components/characters/character-grid";
 import { InfiniteCharacterGrid } from "@/components/characters/infinite-character-grid";
 import { PendingComponent } from "@/components/helpers/PendingComponent";
 import { RouteErrorBoundary } from "@/components/helpers/RouteErrorBoundary";
-import { SearchPlusUltraCallout } from "@/components/search/search-plus-ultra-callout";
 import { SearchResultsPanel } from "@/components/search/search-results-panel";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +30,7 @@ import {
 } from "@/data/queries/characters";
 import { useSpotlightDeck } from "@/hooks/use-spotlight-deck";
 import { deriveRelatedResults } from "@/lib/search-helpers";
+import { queryParam } from "@/lib/search-params";
 
 const trendingCharactersInfiniteQueryOptions = () =>
   infiniteQueryOptions({
@@ -46,12 +45,7 @@ const trendingCharactersInfiniteQueryOptions = () =>
   });
 
 const searchSchema = z.object({
-  q: z
-    .string()
-    .trim()
-    .max(60, "Search queries are capped at 60 characters")
-    .optional()
-    .transform((value) => (value && value.length ? value : undefined)),
+  q: queryParam,
 });
 
 const searchCharacterInfiniteQueryOptions = (query: string) =>
@@ -68,15 +62,15 @@ const searchCharacterInfiniteQueryOptions = (query: string) =>
 
 export const Route = createFileRoute("/characters")({
   validateSearch: (search) => searchSchema.parse(search ?? {}),
-  loader: ({ context, search }) => {
-    const resolvedSearch = search ?? {};
+  loaderDeps: ({ search }) => search,
+  loader: ({ context, deps: resolvedSearch, preload }) => {
     const tasks = [
       context.queryClient.prefetchInfiniteQuery(
         trendingCharactersInfiniteQueryOptions(),
       ),
     ];
 
-    if (resolvedSearch.q) {
+    if (resolvedSearch.q && (preload || import.meta.env.SSR)) {
       tasks.push(
         context.queryClient.prefetchInfiniteQuery(
           searchCharacterInfiniteQueryOptions(resolvedSearch.q),
@@ -103,6 +97,8 @@ function CharactersRoute() {
     data,
     isFetching,
     isFetchingNextPage,
+    isFetchNextPageError,
+    error,
     fetchNextPage,
     hasNextPage,
   } = useSuspenseInfiniteQuery(trendingCharactersInfiniteQueryOptions());
@@ -110,17 +106,9 @@ function CharactersRoute() {
   const [activeCharacter, setActiveCharacter] = useState<
     CharacterCardData | undefined
   >();
-  const [autoplayPlugin] = useState(() => Autoplay({ delay: 2000 }));
 
   const { q: searchQuery } = Route.useSearch();
   const normalizedSearchQuery = searchQuery ?? "";
-  const plusUltraSearch = {
-    to: "/search",
-    search: () => ({
-      q: normalizedSearchQuery || undefined,
-      categories: "characters",
-    }),
-  };
   const shouldShowSearch = Boolean(searchQuery);
   const {
     data: searchData,
@@ -129,7 +117,8 @@ function CharactersRoute() {
     isFetchingNextPage: isSearchFetchingNextPage,
     fetchNextPage: fetchSearchNextPage,
     hasNextPage: hasSearchNextPage,
-    isError: isSearchError,
+    isError: searchFailed,
+    isFetchNextPageError: searchNextFailed,
     error: searchError,
     refetch: refetchSearch,
   } = useInfiniteQuery({
@@ -140,22 +129,10 @@ function CharactersRoute() {
   const { spotlightItems, shuffleSpotlights } = useSpotlightDeck(
     data.pages[0]?.items ?? [],
   );
+  const isSearchError = searchFailed && !searchNextFailed;
   const allSearchItems = searchData?.pages.flatMap((p) => p.items) ?? [];
-  const searchTotal = searchData?.pages[0]?.pageInfo.total ?? 0;
-  const showSkeleton =
-    shouldShowSearch && searchStatus === "pending" && !searchData;
-  const showSearchResults =
-    shouldShowSearch &&
-    !showSkeleton &&
-    !isSearchError &&
-    allSearchItems.length > 0;
-  const showEmptyState =
-    shouldShowSearch &&
-    !showSkeleton &&
-    !isSearchError &&
-    allSearchItems.length === 0;
 
-  const { visible: curatedResults, suggestions: relatedSuggestions } = useMemo(
+  const { suggestions: relatedSuggestions } = useMemo(
     () =>
       deriveRelatedResults(
         allSearchItems,
@@ -166,14 +143,6 @@ function CharactersRoute() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [searchData, normalizedSearchQuery],
   );
-
-  const searchDescription = searchTotal
-    ? `${searchTotal} personas fit this query. Send this link to share the context.`
-    : "Search by name, alias, or romaji to surface just the right hero.";
-  const errorDescription =
-    searchError instanceof Error
-      ? searchError.message
-      : "Rate limits or invalid filters stopped this query.";
 
   const handleSelect = (character: CharacterCardData) => {
     setActiveCharacter(character);
@@ -194,56 +163,27 @@ function CharactersRoute() {
     <main className="relative min-h-screen px-4 py-10 md:px-10">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 opacity-60"
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-60"
       >
         <div className="absolute left-10 top-16 h-56 w-56 rounded-full bg-violet-500/20 blur-3xl" />
         <div className="absolute bottom-8 right-12 h-72 w-72 rounded-full bg-pink-500/15 blur-[160px]" />
       </div>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-12">
-        {!shouldShowSearch ? (
-          <SearchPlusUltraCallout
-            action={
-              <Button asChild className="rounded-full">
-                <Link {...plusUltraSearch}>Go for Characters</Link>
-              </Button>
-            }
-          />
-        ) : null}
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-7">
         {shouldShowSearch ? (
           <SearchResultsPanel
-            heading={`Character hits for "${normalizedSearchQuery}"`}
-            description={searchDescription}
+            query={searchQuery}
+            count={allSearchItems.length}
+            hasMore={hasSearchNextPage}
             isSearching={isSearchFetching && !isSearchFetchingNextPage}
-            showSkeleton={showSkeleton}
+            isPending={searchStatus === "pending"}
             skeleton={<CharacterGridSkeleton />}
-            isError={Boolean(searchQuery) && isSearchError}
-            errorTitle="AniList search failed"
-            errorDescription={errorDescription}
-            showEmpty={Boolean(searchQuery) && showEmptyState}
-            emptyTitle={`Couldn't find "${normalizedSearchQuery}"`}
-            emptyDescription="Try alternate spellings or clear the filter to browse trending favorites."
+            error={isSearchError ? searchError : null}
             onRetry={() => refetchSearch()}
             onClear={handleClearSearch}
-            actions={
-              <Button asChild variant="outline" className="rounded-2xl">
-                <Link {...plusUltraSearch}>Search Plus Ultra</Link>
-              </Button>
-            }
-            showResults={showSearchResults}
-            renderGrid={() => (
-              <InfiniteCharacterGrid
-                pages={searchData!.pages}
-                onSelect={handleSelect}
-                fetchNextPage={fetchSearchNextPage}
-                hasNextPage={hasSearchNextPage}
-                isFetchingNextPage={isSearchFetchingNextPage}
-              />
-            )}
             suggestions={
-              relatedSuggestions.length
+              searchQuery && relatedSuggestions.length
                 ? {
-                    heading: "Maybe you meant",
                     items: relatedSuggestions,
                     getLabel: (item) => item.name,
                     onSelect: (item) =>
@@ -257,21 +197,30 @@ function CharactersRoute() {
                   }
                 : undefined
             }
+          >
+          <InfiniteCharacterGrid
+            pages={searchData?.pages ?? []}
+            onSelect={handleSelect}
+            fetchNextPage={fetchSearchNextPage}
+            hasNextPage={hasSearchNextPage}
+            isFetchingNextPage={isSearchFetchingNextPage}
+            nextPageError={searchNextFailed ? searchError : null}
           />
+          </SearchResultsPanel>
         ) : spotlightItems.length ? (
           <section className="space-y-4">
             <Carousel
-              className="overflow-hidden rounded-2xl border border-border/60 bg-card/80 shadow-(--shadow-immersive) md:h-[520px]"
-              opts={{ loop: true }}
-              plugins={[autoplayPlugin]}
+              singleSlide
+              className="overflow-hidden rounded-2xl border border-border/60 bg-card/80 shadow-(--shadow-immersive)"
+              opts={{ loop: true, breakpoints: { "(prefers-reduced-motion: reduce)": { duration: 0 } } }}
             >
-              <CarouselContent className="md:h-full">
-                {spotlightItems.map((spotlight) => (
-                  <CarouselItem key={spotlight.id} className="md:h-full">
-                    <article className="relative overflow-hidden rounded-2xl md:h-full">
+              <CarouselContent className="self-stretch">
+                {spotlightItems.map((spotlight, index) => (
+                  <CarouselItem key={index} className="self-stretch">
+                    <article className="relative h-full overflow-hidden rounded-2xl">
                       <div className="absolute inset-0 bg-linear-to-r from-black/85 via-black/60 to-black/20" />
-                      <div className="relative grid gap-10 px-8 py-10 md:h-full md:grid-cols-[minmax(0,1fr)_320px] md:px-12 md:py-14">
-                        <div className="space-y-5 text-white">
+                      <div className="relative grid grid-cols-1 gap-5 px-4 py-7 h-full lg:grid-cols-[minmax(0,1fr)_280px] md:px-12 md:py-14">
+                        <div className="min-w-0 space-y-4 text-white wrap-anywhere">
                           <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1 text-xs uppercase tracking-[0.35em] text-white/70">
                             <Sparkles className="h-4 w-4" />
                             Character spotlight
@@ -279,12 +228,12 @@ function CharactersRoute() {
                           <h1 className="text-3xl font-black leading-tight md:text-4xl">
                             {spotlight.name}
                           </h1>
-                          <p className="text-sm text-white/80 md:text-base line-clamp-5">
+                          <p className="text-sm text-white/95 md:text-base line-clamp-3">
                             {spotlight.description ??
                               "From cult favorites to chart-topping leads—meet AniList's most beloved characters in real time."}
                           </p>
 
-                          <div className="flex flex-wrap gap-3 text-xs uppercase tracking-[0.35em] text-white/80">
+                          <div className="hidden flex-wrap gap-3 text-xs uppercase tracking-wider text-white/95 lg:flex">
                             {spotlight.appearances
                               .slice(0, 3)
                               .map((appearance) => (
@@ -300,7 +249,7 @@ function CharactersRoute() {
                           <div className="flex flex-wrap gap-4 pb-2 md:pb-0">
                             <Button
                               type="button"
-                              className="rounded-2xl bg-primary/90 px-6 py-5 text-base"
+                              className="h-11 rounded-2xl px-4 text-base"
                               onClick={() => handleSelect(spotlight)}
                               data-carousel-interactive="true"
                             >
@@ -310,8 +259,8 @@ function CharactersRoute() {
 
                             <Button
                               type="button"
-                              variant="ghost"
-                              className="rounded-2xl border border-white/20 px-6 py-5 text-base text-white hover:bg-white/10"
+                              variant="icon"
+                              className="h-11 rounded-2xl border border-white/40 bg-black/60 px-4 text-base text-white hover:bg-black/85"
                               data-carousel-interactive="true"
                               onClick={shuffleSpotlights}
                             >
@@ -321,17 +270,13 @@ function CharactersRoute() {
                           </div>
                         </div>
 
-                        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-black/40">
-                          <Image
-                            src={spotlight.image}
-                            alt={spotlight.name}
-                            width={600}
-                            height={800}
-                            className="h-full w-full object-cover"
-                            loading="lazy"
-                          />
-                          <div className="absolute inset-0 bg-linear-to-t from-black/70 via-transparent to-transparent" />
-                          <div className="absolute bottom-4 left-4 flex gap-2 text-xs uppercase tracking-[0.35em] text-white/80">
+                        <div className="order-first flex min-w-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-black/70 lg:order-none">
+                          <div className="relative h-56 lg:min-h-72 lg:flex-1">
+                            <div className="absolute inset-0">
+                              <CharacterPortrait character={spotlight} />
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap justify-center gap-2 p-2 text-xs uppercase tracking-wider text-white">
                             {spotlight.gender ? (
                               <span className="rounded-full border border-white/20 bg-black/40 px-3 py-1">
                                 {spotlight.gender}
@@ -357,8 +302,8 @@ function CharactersRoute() {
                   </CarouselItem>
                 ))}
               </CarouselContent>
-              <CarouselPrevious className="hidden md:flex" />
-              <CarouselNext className="hidden md:flex" />
+              <CarouselPrevious className="left-1 hidden size-10 md:flex" />
+              <CarouselNext className="right-1 hidden size-10 md:flex" />
             </Carousel>
           </section>
         ) : null}
@@ -389,6 +334,7 @@ function CharactersRoute() {
             fetchNextPage={fetchNextPage}
             hasNextPage={hasNextPage}
             isFetchingNextPage={isFetchingNextPage}
+            nextPageError={isFetchNextPageError ? error : null}
           />
         </section>
       </div>

@@ -96,6 +96,7 @@ export type AnimeMedia = {
 };
 
 export type AnimeListItem = {
+  kind?: "ANIME";
   id: number;
   title: string;
   coverImage: string;
@@ -123,6 +124,7 @@ export type AnimeListPage = {
 
 const normalizeAnime = (media: AnimeMedia): AnimeListItem => ({
   id: media.id,
+  kind: "ANIME",
   title:
     media.title.english ??
     media.title.romaji ??
@@ -171,7 +173,8 @@ const SEARCH_ANIME_QUERY = /* GraphQL */ `
   query SearchAnime(
     $page: Int!
     $perPage: Int!
-    $search: String!
+    $search: String
+    $sort: [MediaSort]
     $format: MediaFormat
     $season: MediaSeason
     $seasonYear: Int
@@ -190,8 +193,8 @@ const SEARCH_ANIME_QUERY = /* GraphQL */ `
         format: $format
         season: $season
         seasonYear: $seasonYear
-        sort: [SEARCH_MATCH, POPULARITY_DESC]
-        status_in: [RELEASING, FINISHED]
+        sort: $sort
+        status_not: CANCELLED
         isAdult: false
       ) {
         id
@@ -234,25 +237,12 @@ type AnimeSearchFilters = {
 };
 
 export const fetchAnimeSearch = async (
-  searchTerm: string,
+  searchTerm: string | undefined,
   page = 1,
   perPage = 20,
   filters: AnimeSearchFilters = {},
 ): Promise<AnimeListPage> => {
   const sanitizedSearch = sanitizeSearchTerm(searchTerm);
-
-  if (!sanitizedSearch) {
-    return {
-      items: [],
-      pageInfo: {
-        total: 0,
-        perPage,
-        currentPage: page,
-        lastPage: 0,
-        hasNextPage: false,
-      },
-    };
-  }
 
   const data = await fetchAniList<AnimePageQueryResult>({
     query: SEARCH_ANIME_QUERY,
@@ -260,6 +250,9 @@ export const fetchAnimeSearch = async (
       page,
       perPage,
       search: sanitizedSearch,
+      sort: sanitizedSearch
+        ? ["SEARCH_MATCH", "POPULARITY_DESC"]
+        : ["POPULARITY_DESC"],
       format: filters.format,
       season: filters.season,
       seasonYear: filters.seasonYear,

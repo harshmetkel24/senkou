@@ -26,51 +26,13 @@
   position: relative;
   color: var(--foreground);
 }
-.home-tools form input {
-  height: 2.85rem;
-  font-size: .925rem;
-  padding: 0 1rem 0 2.875rem;
-  background: rgb(12 13 17 / .64);
-  backdrop-filter: blur(1rem);
-  color: white;
-  border: 1px solid rgb(255 255 255 / .25);
-  box-shadow: none;
-}
-.home-tools form input::placeholder { color: rgb(255 255 255 / .78); }
-.home-tools form button[type=submit] {
-  left: .45rem;
-  top: 50%;
-  border: 0;
-  color: white;
-  background: transparent;
-  box-shadow: none;
-}
-.home-tools form button[type=submit] svg { width: 1.2rem; height: 1.2rem; }
-.home-tools form .search-scopes {
-  position: absolute;
-  inset: 3.4rem 0 auto;
-  display: none;
-  margin: 0;
-  z-index: 20;
-}
-.home-tools form:focus-within .search-scopes { display: flex; }
-.home-tools form .search-scopes button {
-  font-size: .75rem;
-  background: var(--card);
-  color: var(--slate-12);
-  letter-spacing: .04em;
-  padding: .55rem .75rem;
-}
-.home-tools form .search-scopes [aria-pressed=true] { background: var(--yellow-9); color: black; }
-.home-tools form .search-suggestions { margin-top: 3.4rem; }
 .home-tools .search-suggestions .grid { grid-template-columns: minmax(0,1fr); }
 .home-tools .search-suggestions .flex-1 { min-width: 0; }
 .home-tools .search-suggestions > div { max-height: min(28rem, 54dvh); }
-.home-tools .search-scopes > div { flex-wrap: nowrap; gap: .35rem; }
 @container (max-width: 34rem) {
   .home-tools form:focus-within { max-width: none; }
-  .home-tools form:focus-within + .roulette-trigger { display: none; }
-  .home-tools form .search-scopes button { padding-inline: .45rem; font-size: .69rem; }
+  .home-tools form:focus-within + .roulette-trigger span { display: none; }
+  .home-tools form:focus-within + .roulette-trigger { padding-inline: 0; width: 2.875rem; }
 }
 .home-tools .roulette-trigger, .roulette-panel .pick-primary, .spotlight .spotlight-info {
   background: var(--yellow-9);
@@ -289,8 +251,7 @@
   .deck-controls span { display: none; }
   .spotlight-stats, .spotlight-stats span { gap: .45rem; font-size: .79rem; }
   .home-tools { gap: .6rem; top: 1rem; }
-  .home-tools .roulette-trigger { font-size: .85rem; padding-inline: .85rem; }
-  .home-tools form input { font-size: 1rem; }
+  .home-tools .roulette-trigger { font-size: .85rem; padding-inline: .7rem; }
   .home-filters .mood-chip { flex: 1; padding-inline: .55rem; font-size: .8rem; }
   .poster-grid { gap: 1.25rem .8rem; }
 }
@@ -394,3 +355,223 @@
   .reel-track.rolling { animation-duration: .01ms; }
   .senkou-home *, .roulette-panel * { transition: none; }
 }
+
+.season {
+  position: absolute;
+  top: 5.3rem;
+  right: var(--gutter);
+  pointer-events: none;
+}
+.season-switch {
+  position: relative;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  gap: .55rem;
+  border-radius: 2rem;
+  padding: .55rem .9rem;
+  color: white;
+  font-size: .83rem;
+  font-weight: 650;
+  background: linear-gradient(125deg, #30273de6, #111321f2);
+  border: 1px solid #fff6;
+  box-shadow: inset 0 1px #ffffff40, 0 .4rem 1rem #0002;
+}
+.season-switch:hover { border-color: var(--gold); }
+.season-switch svg:first-child { color: var(--gold); font-size: 1.1rem; }
+.sky {
+  position: absolute;
+  top: -1rem;
+  right: 0;
+  width: min(32cqi, 24rem);
+  height: 10rem;
+  mask-image: linear-gradient(to bottom, transparent, black 35%, transparent);
+}
+.sky i {
+  display: block;
+  position: absolute;
+  width: 44%;
+  aspect-ratio: 1;
+  top: 5%;
+  left: 4%;
+  background: repeating-conic-gradient(#ffdf7c 0 1.8deg, transparent 2deg 15deg);
+  mask-image: radial-gradient(transparent 19%, black 47%, transparent 70%);
+}
+.sky i:nth-child(2) { left: 56%; width: 32%; top: 30%; filter: hue-rotate(150deg); }
+.sky i:nth-child(3) { left: 36%; width: 21%; top: 50%; filter: hue-rotate(290deg); }
+[data-season="christmas"] .sky i {
+  background: radial-gradient(circle, white 1.8px, transparent 2px) 0 0 / 22px 25px;
+}
+[data-season="christmas"] .season-switch { background: linear-gradient(115deg, #135744, #142928); }
+@container (max-width: 50rem) {
+  .season { top: 4.45rem; }
+  .sky { width: 50cqi; height: 7rem; }
+}
+@container (max-width: 24rem) {
+  .home-tools .roulette-trigger { padding-inline: 0; width: 2.875rem; }
+  .home-tools .roulette-trigger span { display: none; }
+}
+.roulette-panel [data-slot=dialog-close] {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  top: .6rem;
+  right: .6rem;
+  border-radius: 50%;
+  background: var(--slate-4);
+  color: var(--slate-12);
+  opacity: 1;
+}
+.pick-ticket {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid var(--slate-7);
+  padding: 1rem;
+  text-align: center;
+  background: linear-gradient(130deg, var(--slate-4), var(--slate-2) 55%, var(--slate-3));
+  box-shadow: inset 0 2px #ffffff42, inset 0 -2px #0002;
+  mask-image: radial-gradient(circle at 0 2.75rem, transparent 7px, black 8px),
+    radial-gradient(circle at 100% 2.75rem, transparent 7px, black 8px);
+  mask-composite: intersect;
+}
+.ticket-stub {
+  display: block;
+  margin: 0 -.5rem .7rem;
+  padding-bottom: .65rem;
+  border-bottom: 1px dashed var(--slate-8);
+  box-shadow: 0 6px 8px -9px var(--slate-12);
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: .2em;
+  font-size: .7rem;
+  font-weight: 750;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pick-ticket { animation: unfold .46s cubic-bezier(.2,.75,.25,1); }
+  .pick-ticket::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(108deg, transparent 36%, #ffefae26, transparent 64%);
+    animation: glint .8s ease-out both;
+  }
+  .sky i { animation: bloom 1.25s ease-out both; }
+  .sky i:nth-child(2) { animation-delay: .25s; }
+  .sky i:nth-child(3) { animation-delay: .45s; }
+  .roulette-trigger:hover svg { animation: toss .55s ease-out; }
+  @keyframes bloom { from { opacity: 0; transform: scale(.15); } 55% { opacity: .95; } to { opacity: .46; } }
+  @keyframes toss { 50% { transform: translateY(-.25rem) rotate(26deg); } }
+  @keyframes unfold { from { transform: perspective(35rem) rotateX(-32deg) translateY(1rem); opacity: .2; } }
+  @keyframes glint { from { transform: translateX(-85%); } to { transform: translateX(85%); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky { opacity: .5; }
+  .roulette-panel { animation: none; }
+}
+.ticket-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: .28;
+  mask-image: radial-gradient(ellipse at 100% 0, black, transparent 60%), radial-gradient(ellipse at 0 100%, black, transparent 48%);
+}
+.ticket-sparks { display: none; }
+body:has(.season[data-season]) .ticket-sparks {
+  display: block;
+  position: absolute;
+  left: calc(50% + var(--reel-width) / 2);
+  top: .45rem;
+  color: var(--gold);
+  font-size: 1.6rem;
+  text-shadow: -.4rem 0 .75rem #ffab24, 1.5rem 1.5rem white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ticket-sparks::after {
+    content: "";
+    position: absolute;
+    inset: -3rem;
+    background: repeating-conic-gradient(#ffe275 0 4deg, transparent 4deg 24deg);
+    mask-image: radial-gradient(transparent 28%, black 50%, transparent 64%);
+    animation: scatter .75s ease-out both;
+  }
+  @keyframes scatter { from { transform: scale(.1); } to { transform: scale(1.35); opacity: 0; } }
+}
+
+body:has(.season[data-season="newYear"]) {
+  --background: #100e29;
+  --card: #1d1a39;
+  --border: #443c62;
+  --foreground: #ffdfaa;
+  --primary: #ffda92;
+  --secondary: #ffcc90;
+  --secondary-foreground: #21112e;
+  --accent-sun: linear-gradient(110deg, #ffe7a1, #ffb17f);
+  --dusk: #301944;
+}
+.light body:has(.season[data-season="newYear"]) {
+  --background: #fff5ee;
+  --card: #fffaf6;
+  --border: #ddbbb5;
+  --foreground: #311b3f;
+  --primary: #722045;
+  --dusk: #ffe1d5;
+}
+body:has(.season[data-season="newYear"]) aside {
+  background: linear-gradient(165deg, var(--background), var(--dusk) 68%, var(--background));
+}
+body:has(.season[data-season="newYear"]) aside.md\:w-64 nav::after {
+  content: "";
+  flex: 1 1 0;
+  margin: 0 -1rem;
+  background: url("/first-sunrise.svg") bottom center / contain no-repeat;
+}
+body:has(.season[data-season="newYear"]) aside nav > div:last-child { order: 1; }
+.senkou-home:has([data-season="newYear"]) {
+  --gold: #ffda91;
+  background: radial-gradient(ellipse 90% 30rem at 100% 36rem, var(--dusk), transparent);
+}
+.senkou-home:has([data-season="newYear"]) :is(.roulette-trigger,.spotlight-info,.mood-chip[aria-current]) {
+  background: var(--accent-sun);
+  box-shadow: inset 0 1px #fff9, 0 4px 24px #ff9d622b;
+}
+.senkou-home:has([data-season="newYear"]) :is(.roulette-trigger,.spotlight-info,.mood-chip):hover { color: black; background: #ffe4b9; }
+.spotlight:has([data-season="newYear"])::before {
+  background: linear-gradient(90deg,#110f32 0%, #211339d6 27%,#27134744 67%,#32193255),
+    linear-gradient(180deg,#1a123b99,transparent 47%,#28123dd9 87%,var(--background));
+}
+.season[data-season="newYear"] { inset: 0; }
+.home-tools:has(.search-spread) ~ .spotlight .sky { opacity: .28; }
+[data-season="newYear"] .season-switch {
+  position: absolute; top: 5.3rem; right: var(--gutter);
+  border-color: #ffda91; color: #ffe2a7;
+  background: linear-gradient(125deg,#682d4f,#251739);
+}
+[data-season="newYear"] .sky {
+  inset: 0; width: auto; height: auto; overflow: clip; mask-image: none;
+}
+[data-season="newYear"] .sky i {
+  background: url("/hanabi.svg") center / contain no-repeat;
+  width: clamp(12rem,22cqi,20rem); top: -3rem; left: 46%;
+  mask-image: none;
+}
+[data-season="newYear"] .sky i:nth-child(2) { left: 80%; top: 19%; width: 16cqi; filter: hue-rotate(-55deg); }
+[data-season="newYear"] .sky i:nth-child(3) { left: 66%; top: 5%; width: 10cqi; filter: hue-rotate(190deg); }
+@container (max-width: 50rem) {
+  .spotlight:has([data-season="newYear"])::before { background: linear-gradient(#110e2c91, #29143a42 20%, #160c30ce 42%, #160e2e 79%); }
+  [data-season="newYear"] .season-switch { top: 4.45rem; }
+  [data-season="newYear"] .sky i { top: 5.7rem; left: auto; right: -2rem; width: 9.5rem; }
+  [data-season="newYear"] .sky i:nth-child(2) { top: 4.5rem; left: -3rem; width: 7rem; }
+  [data-season="newYear"] .sky i:nth-child(3) { top: 3.5rem; left: 39%; width: 3rem; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-season="newYear"] .sky i { animation-name: hanabi; }
+  @keyframes hanabi { from { opacity: 0; transform: scale(.25); } 60% {opacity: 1;} to { opacity: .86; } }
+}
+@media (prefers-reduced-motion:reduce) { [data-season="newYear"] .sky {opacity:.86;} }

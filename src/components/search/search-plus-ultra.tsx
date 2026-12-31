@@ -1,287 +1,235 @@
+import { useLoaderData } from "@tanstack/react-router";
+import { ArrowRight, Check, Lightning } from "@phosphor-icons/react";
+import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import {
-  Calendar,
-  Clock,
-  Film,
-  SlidersHorizontal,
-  Sparkles,
-} from "@/lib/icons";
-import { useState, type ReactNode } from "react";
-
-import { Button } from "@/components/ui/button";
-import { Chip } from "@/components/ui/chip";
-import {
-  SEARCH_CATEGORIES,
-  SEARCH_MEDIA_FORMAT_VALUES,
+  SEARCH_CATEGORY_VALUES,
+  SEARCH_ANIME_FORMAT_VALUES,
+  SEARCH_MANGA_FORMAT_VALUES,
   SEARCH_SEASON_VALUES,
+  scopeFilters,
   type SearchCategory,
-  type SearchMediaFormat,
-  type SearchSeason,
+  type SearchFilters,
 } from "@/lib/constants/search";
 
-type ScopeValue = SearchCategory | "all";
-
 interface SearchPlusUltraPanelProps {
-  categories: SearchCategory[];
-  format?: SearchMediaFormat;
-  season?: SearchSeason;
-  year?: number;
-  onScopeChange: (value: ScopeValue) => void;
-  onFormatChange: (value?: SearchMediaFormat) => void;
-  onSeasonChange: (value?: SearchSeason) => void;
-  onYearChange: (value?: number) => void;
-  onClearFilters: () => void;
+  id: string;
+  filters: SearchFilters;
+  onChange: (filters: SearchFilters) => void;
+  /** A name or a new choice is ready to submit. */
+  canApply: boolean;
+  onDone: () => void;
 }
 
 export function SearchPlusUltraPanel({
-  categories,
-  format,
-  season,
-  year,
-  onScopeChange,
-  onFormatChange,
-  onSeasonChange,
-  onYearChange,
-  onClearFilters,
+  id,
+  filters,
+  onChange,
+  canApply,
+  onDone,
 }: SearchPlusUltraPanelProps) {
-  const [isOpen, setIsOpen] = useState(true);
-  const isAllActive = categories.length === 0;
-  const activeCount =
-    categories.length + (format ? 1 : 0) + (season ? 1 : 0) + (year ? 1 : 0);
-  const activeLabel = activeCount ? `${activeCount} active` : "All active";
-  const formatLabels: Record<SearchMediaFormat, string> = {
-    TV: "TV",
-    TV_SHORT: "TV Short",
-    MOVIE: "Movie",
-    SPECIAL: "Special",
-    OVA: "OVA",
-    ONA: "ONA",
-    MUSIC: "Music",
-    MANGA: "Manga",
-    NOVEL: "Novel",
-    ONE_SHOT: "One-shot",
-    MANHWA: "Manhwa",
-    MANHUA: "Manhua",
-  };
-  const seasonLabels: Record<SearchSeason, string> = {
-    WINTER: "Winter",
-    SPRING: "Spring",
-    SUMMER: "Summer",
-    FALL: "Fall",
-  };
-  const formatOptions = SEARCH_MEDIA_FORMAT_VALUES.map((value) => ({
-    value,
-    label: formatLabels[value] ?? value,
-  }));
-  const seasonOptions = SEARCH_SEASON_VALUES.map((value) => ({
-    value,
-    label: seasonLabels[value] ?? value,
-  }));
-  const maxYear = new Date().getFullYear() + 1;
-  const yearOptions = Array.from({ length: 8 }, (_, index) => maxYear - index);
-  if (year && !yearOptions.includes(year)) {
-    yearOptions.push(year);
-    yearOptions.sort((a, b) => b - a);
-  }
-  const scopeOptions: Array<{ label: string; value: ScopeValue }> = [
-    { label: "All", value: "all" },
-    ...SEARCH_CATEGORIES.map((category) => ({
-      label: category.label,
-      value: category.value,
-    })),
+  const { t } = useTranslation("search");
+  const { categories, format, season, year } = filters;
+  const anime = !categories.length || categories.includes("anime");
+  const manga = !categories.length || categories.includes("manga");
+  const formats = [
+    ...(anime ? SEARCH_ANIME_FORMAT_VALUES : []),
+    ...(manga ? SEARCH_MANGA_FORMAT_VALUES : []),
   ];
+  const { currentYear } = useLoaderData({ from: "__root__" });
+  const maxYear = Math.max(currentYear + 1, year ?? 0);
+  const years = Array.from(
+    { length: maxYear - 1940 + 1 },
+    (_, index) => maxYear - index,
+  );
+  const track = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const reel = track.current;
+    const current = reel?.querySelector<HTMLElement>('[tabindex="0"]');
+    if (reel && current)
+      reel.scrollLeft =
+        current.offsetLeft - (reel.clientWidth - current.clientWidth) / 2;
+  }, [year, anime]);
+
+  function toggle(category: SearchCategory) {
+    const next = categories.includes(category)
+      ? categories.filter((c) => c !== category)
+      : [...categories, category];
+    onChange(scopeFilters(filters, next));
+  }
 
   return (
-    <section className="rounded-3xl border border-border/60 bg-card/70 p-5 shadow-(--shadow-elevated) md:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            <Sparkles className="size-8" />
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-muted-foreground">
-              Search Plus Ultra
-            </p>
-            <h2 className="mt-2 text-lg font-semibold">
-              Dial in scopes without leaving the page.
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Filters apply instantly and keep the URL shareable for teammates.
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center rounded-full border border-border/60 bg-background/40 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.32em] text-muted-foreground">
-            {activeLabel}
-          </span>
-          <Button
+    <section
+      id={id}
+      aria-label="Search Plus Ultra"
+      className="search-spread"
+      data-season-filter={season}
+    >
+      <div className="spread-heading">
+        <h2>
+          <Lightning weight="fill" aria-hidden />
+          Plus Ultra
+        </h2>
+        <span>{t("choose")}</span>
+        <button
+          type="button"
+          aria-pressed={!categories.length}
+          onClick={() => onChange({ ...filters, categories: [] })}
+        >
+          {t("all")}
+        </button>
+      </div>
+      <div
+        role="group"
+        aria-label={t("scope")}
+        className="search-scenes"
+        data-scoped={!!categories.length}
+      >
+        {SEARCH_CATEGORY_VALUES.map((category) => (
+          <button
+            key={category}
             type="button"
-            variant="ghost"
-            size="sm"
-            className="rounded-full border border-border/60"
-            onClick={onClearFilters}
-            disabled={activeCount === 0}
+            aria-pressed={categories.includes(category)}
+            onClick={() => toggle(category)}
           >
-            Clear
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            className="rounded-full"
-            onClick={() => setIsOpen((current) => !current)}
-            aria-expanded={isOpen}
-          >
-            {isOpen ? "Hide controls" : "Open controls"}
-          </Button>
-        </div>
+            <span>{t("scopes." + category)}</span>
+            {categories.includes(category) && (
+              <Check weight="bold" aria-hidden />
+            )}
+          </button>
+        ))}
       </div>
 
-      {isOpen ? (
-        <div className="mt-5 space-y-4">
-          <FilterSection
-            icon={<SlidersHorizontal className="h-4 w-4" />}
-            label="Scope"
-            description="Pick which categories respond to this query."
-          >
-            {scopeOptions.map((option) => {
-              const isActive =
-                option.value === "all"
-                  ? isAllActive
-                  : categories.includes(option.value);
-
-              return (
-                <Chip
-                  key={option.value}
-                  aria-pressed={isActive}
-                  active={isActive}
-                  onClick={() => onScopeChange(option.value)}
-                >
-                  {option.label}
-                </Chip>
-              );
-            })}
-          </FilterSection>
-
-          <FilterSection
-            icon={<Film className="h-4 w-4" />}
-            label="Formats"
-            description="Target anime cuts or manga print types."
-          >
-            <Chip
-              active={!format}
-              aria-pressed={!format}
-              onClick={() => onFormatChange(undefined)}
+      {(anime || manga) && (
+        <div className="spread-choices">
+          <label>
+            {t("format")}
+            <select
+              value={format ?? ""}
+              onChange={(event) =>
+                onChange({
+                  ...filters,
+                  format: formats.find((f) => f === event.target.value),
+                })
+              }
             >
-              Any format
-            </Chip>
-            {formatOptions.map((option) => {
-              const isActive = format === option.value;
-              return (
-                <Chip
-                  key={option.value}
-                  aria-pressed={isActive}
-                  active={isActive}
-                  onClick={() =>
-                    onFormatChange(isActive ? undefined : option.value)
+              <option value="">{t("anyFormat")}</option>
+              {formats.map((f) => (
+                <option key={f} value={f}>
+                  {t("formats." + f)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {anime && (
+            <>
+              <label>
+                {t("season")}
+                <select
+                  value={season ?? ""}
+                  onChange={(event) =>
+                    onChange({
+                      ...filters,
+                      season: SEARCH_SEASON_VALUES.find(
+                        (s) => s === event.target.value,
+                      ),
+                    })
                   }
                 >
-                  {option.label}
-                </Chip>
-              );
+                  <option value="">{t("anySeason")}</option>
+                  {SEARCH_SEASON_VALUES.map((s) => (
+                    <option key={s} value={s}>
+                      {t("seasons." + s)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {t("year")}
+                <select
+                  value={year ?? ""}
+                  onChange={(event) =>
+                    onChange({
+                      ...filters,
+                      year: Number(event.target.value) || undefined,
+                    })
+                  }
+                >
+                  <option value="">{t("anyYear")}</option>
+                  {years.map((y) => (
+                    <option key={y}>{y}</option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+        </div>
+      )}
+      {anime && (
+        <div
+          ref={track}
+          role="group"
+          aria-label={t("year")}
+          className="search-reel"
+        >
+          {years.map((y, index) => (
+            <button
+              key={y}
+              type="button"
+              tabIndex={y === (year ?? currentYear) ? 0 : -1}
+              aria-pressed={year === y}
+              onClick={() =>
+                onChange({ ...filters, year: year === y ? undefined : y })
+              }
+              onKeyDown={(event) => {
+                const key = event.key;
+                if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key))
+                  return;
+                event.preventDefault();
+                const target =
+                  key === "Home"
+                    ? 0
+                    : key === "End"
+                      ? years.length - 1
+                      : index + (key === "ArrowRight" ? 1 : -1);
+                if (years[target]) {
+                  (track.current?.children[target] as HTMLElement)?.focus({
+                    preventScroll: true,
+                  });
+                  onChange({ ...filters, year: years[target] });
+                }
+              }}
+            >
+              {y}
+            </button>
+          ))}
+        </div>
+      )}
+      {categories.length !== 1 && (format || season || year) && (
+        <p>{t("multiHint")}</p>
+      )}
+      <div className="spread-actions">
+        {categories.length || format || season || year ? (
+          <button type="button" onClick={() => onChange({ categories: [] })}>
+            {t("clearFilters")}
+          </button>
+        ) : (
+          <p>
+            {t("example", {
+              example: t("exampleWords", { year: currentYear }),
             })}
-          </FilterSection>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <FilterSection
-              icon={<Calendar className="h-4 w-4" />}
-              label="Season"
-              description="Pair seasons with a year to focus premieres."
-            >
-              <Chip
-                active={!season}
-                aria-pressed={!season}
-                onClick={() => onSeasonChange(undefined)}
-              >
-                Any season
-              </Chip>
-              {seasonOptions.map((option) => {
-                const isActive = season === option.value;
-                return (
-                  <Chip
-                    key={option.value}
-                    aria-pressed={isActive}
-                    active={isActive}
-                    onClick={() =>
-                      onSeasonChange(isActive ? undefined : option.value)
-                    }
-                  >
-                    {option.label}
-                  </Chip>
-                );
-              })}
-            </FilterSection>
-
-            <FilterSection
-              icon={<Clock className="h-4 w-4" />}
-              label="Year"
-              description="Recent years for quick pivots."
-            >
-              <Chip
-                active={!year}
-                aria-pressed={!year}
-                onClick={() => onYearChange(undefined)}
-              >
-                Any
-              </Chip>
-              {yearOptions.map((yearOption) => {
-                const isActive = year === yearOption;
-                return (
-                  <Chip
-                    key={yearOption}
-                    aria-pressed={isActive}
-                    active={isActive}
-                    onClick={() =>
-                      onYearChange(isActive ? undefined : yearOption)
-                    }
-                  >
-                    {yearOption}
-                  </Chip>
-                );
-              })}
-            </FilterSection>
-          </div>
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
-interface FilterSectionProps {
-  icon: ReactNode;
-  label: string;
-  description: string;
-  children: ReactNode;
-}
-
-function FilterSection({
-  icon,
-  label,
-  description,
-  children,
-}: FilterSectionProps) {
-  return (
-    <div className="rounded-3xl border border-border/60 bg-background/40 p-4 md:p-5">
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-          {icon}
-        </div>
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.35em] text-muted-foreground">
-            {label}
           </p>
-          <p className="text-sm text-muted-foreground">{description}</p>
-        </div>
+        )}
+        {canApply ? (
+          <button type="submit">
+            {t("apply")} <ArrowRight weight="bold" aria-hidden />
+          </button>
+        ) : (
+          <button type="button" onClick={onDone}>
+            {t("ready")} <ArrowRight weight="bold" aria-hidden />
+          </button>
+        )}
       </div>
-      <div className="mt-4 flex flex-wrap gap-2">{children}</div>
-    </div>
+    </section>
   );
 }

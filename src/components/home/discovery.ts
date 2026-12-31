@@ -62,7 +62,12 @@ export function rouletteCandidates(items: AnimeListItem[]) {
   );
 }
 
-export function drawTitle<T extends { id: number }>(
+export function isExtra(item: { format?: string; title?: string }) {
+  return item.format === "SPECIAL" || item.format === "OVA" ||
+    /\b(?:specials?|bonus|recap|ova|oad|dvd)\b(?:\s*(?:\d+|episode))?$/i.test(item.title ?? "");
+}
+
+export function drawTitle<T extends { id: number; format?: string; title?: string }>(
   items: T[],
   history: number[],
 ) {
@@ -72,6 +77,8 @@ export function drawTitle<T extends { id: number }>(
     ? unseen
     : items.filter((item) => item.id !== history.at(-1));
   const pool = fresh.length ? fresh : items;
-  const pick = pool[Math.floor(Math.random() * pool.length)];
+  const mainTitles = pool.filter(item => !isExtra(item));
+  const choices = mainTitles.length ? mainTitles : pool;
+  const pick = choices[Math.floor(Math.random() * choices.length)];
   return { pick, history: unseen.length ? [...history, pick.id] : [pick.id] };
 }

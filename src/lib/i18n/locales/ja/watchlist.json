@@ -6,5 +6,15 @@
   "completed": "完了",
   "planToWatch": "視聴予定",
   "dropped": "中断",
-  "onHold": "保留中"
+  "onHold": "保留中",
+  "signInToAdd": "ログインして追加",
+  "saving": "保存中…",
+  "removing": "削除中…",
+  "savedHint": "ウォッチリストに追加済みです。",
+  "saveHint": "保存するとホームからすぐに見られます。",
+  "added": "ウォッチリストに追加しました",
+  "exists": "すでに追加済みです",
+  "removed": "ウォッチリストから削除しました",
+  "updateFailed": "ウォッチリストを更新できませんでした",
+  "updateFailedHint": "しばらくしてからお試しください。"
 }

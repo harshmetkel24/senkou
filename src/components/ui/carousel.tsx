@@ -13,6 +13,7 @@ type CarouselOptions = UseCarouselParameters[0]
 type CarouselPlugin = UseCarouselParameters[1]
 
 type CarouselProps = {
+  singleSlide?: boolean
   opts?: CarouselOptions
   plugins?: CarouselPlugin
   orientation?: "horizontal" | "vertical"
@@ -42,6 +43,7 @@ function useCarousel() {
 
 function Carousel({
   orientation = "horizontal",
+  singleSlide,
   opts,
   setApi,
   plugins,
@@ -63,7 +65,21 @@ function Carousel({
     if (!api) return
     setCanScrollPrev(api.canScrollPrev())
     setCanScrollNext(api.canScrollNext())
-  }, [])
+    if (!singleSlide) return
+
+    const slides = api.slideNodes()
+    const current = slides[api.selectedScrollSnap()]
+    const focused = document.activeElement
+    const previous = slides.find(slide => slide.contains(focused))
+    const controls = "[data-carousel-interactive]"
+    const index = previous && focused
+      ? Array.from(previous.querySelectorAll(controls)).indexOf(focused)
+      : -1
+    slides.forEach(slide => { slide.inert = slide !== current })
+    if (previous !== current && index >= 0) {
+      current?.querySelectorAll<HTMLElement>(controls)[index]?.focus({ preventScroll: true })
+    }
+  }, [singleSlide])
 
   const scrollPrev = React.useCallback(() => {
     api?.scrollPrev()
@@ -98,7 +114,8 @@ function Carousel({
     api.on("select", onSelect)
 
     return () => {
-      api?.off("select", onSelect)
+      api.off("reInit", onSelect)
+      api.off("select", onSelect)
     }
   }, [api, onSelect])
 

@@ -41,5 +41,26 @@
     "MOVIE": "映画",
     "SPECIAL": "特別編",
     "MUSIC": "ミュージックビデオ"
-  }
+  },
+  "watch": "配信サービス",
+  "region": "地域を選択",
+  "autoRegion": "自動 · {{country}}",
+  "noRegion": "地域指定なし",
+  "regionHint": "端末のタイムゾーンから地域を推定しています。",
+  "checking": "公式リンクを確認中…",
+  "lookupFailed": "AniList に接続できませんでした。",
+  "noLinks": "確認済みのリンクはありません。配信中の可能性もあります。",
+  "checked": "JustWatch 掲載情報（{{date}}）。シーズンやプランにより異なります。",
+  "unconfirmed": "AniList 掲載リンク・地域別の配信状況は未確認です。",
+  "retry": "再試行",
+  "checkGuide": "JustWatch で{{region}}の配信を確認",
+  "newYear": "新春 {{year}}",
+  "christmas": "メリークリスマス",
+  "hideSeason": "季節のテーマをオフ",
+  "showSeason": "季節のテーマをオン",
+  "ticket": "あなたのチケット",
+  "extra": "特別編や番外編です。先に本編を観るのがおすすめです。",
+  "longer": "25分以内に変更",
+  "openPlatform": "{{name}} を新しいタブで開く",
+  "watchAccess": "閃光のアカウントは不要です。視聴には配信サービスの契約が必要な場合があります。"
 }

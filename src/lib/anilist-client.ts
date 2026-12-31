@@ -31,28 +31,43 @@ export class AniListError extends Error {
 export async function fetchAniList<TData, TVariables = Record<string, unknown>>(
   payload: GraphQLRequestInput<TVariables>,
 ): Promise<TData> {
+  const signal = AbortSignal.timeout(10_000);
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     const response = await fetch(ANILIST_GRAPHQL_ENDPOINT, {
       method: "POST",
+      signal,
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
       },
       body: JSON.stringify(payload),
+    }).catch((error: unknown) => {
+      if (signal.aborted) {
+        throw new AniListError("AniList took too long to respond. Please retry.", 408);
+      }
+      if (error instanceof TypeError) {
+        throw new AniListError("Couldn’t reach AniList. Check your connection or try again shortly.", 0);
+      }
+      throw error;
     });
 
     const isRateLimited = response.status === 429;
     const isServerError = response.status >= 500;
 
     if (!response.ok) {
-      if ((isRateLimited || isServerError) && attempt < MAX_RETRIES) {
+      if (isRateLimited) {
+        throw new AniListError("AniList is limiting requests. Retry in a minute.", 429);
+      }
+      if (isServerError && attempt < MAX_RETRIES) {
         const jitter = Math.random() * 100;
         await sleep(BASE_DELAY_MS * 2 ** attempt + jitter);
         continue;
       }
 
       throw new AniListError(
-        `AniList request failed with status ${response.status}`,
+        response.status === 400
+          ? "AniList couldn't use this request. Check your search or filters and try again."
+          : "AniList couldn't complete the request. Try again in a moment.",
         response.status,
       );
     }

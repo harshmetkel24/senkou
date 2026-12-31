@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLoaderData } from "@tanstack/react-router";
 import { Download, Github, Twitter, Zap } from "@/lib/icons";
 
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { useSidebarStore } from "@/lib/stores";
 
 export default function Footer() {
   const collapsed = useSidebarStore((state) => state.collapsed);
-  const currentYear = new Date().getFullYear();
+  const { currentYear } = useLoaderData({ from: "__root__" });
   const { isInstallable, isInstalled, install } = usePWAInstall();
 
   return (
@@ -62,10 +62,11 @@ export default function Footer() {
                 Characters
               </Link>
               <Link
-                to="/staff"
+                to="/search"
+                search={{ categories: [] }}
                 className="text-xs text-muted-foreground transition hover:text-primary hover:translate-x-0.5"
               >
-                Staff
+                Search
               </Link>
             </nav>
           </div>
@@ -168,7 +169,7 @@ export default function Footer() {
 
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1 rounded-full border border-border/30 bg-muted/20 px-3 py-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary/60 animate-pulse"></span>
+              <span className="h-1.5 w-1.5 rounded-full bg-primary/60 motion-safe:animate-pulse"></span>
               Built with TanStack, Tailwind & ❤️
             </span>
           </div>

@@ -2,6 +2,7 @@ export const sanitizeDescription = (value?: string | null) => {
   if (!value) return undefined;
 
   return value
+    .replace(/~![\s\S]*?(?:!~|$)/g, "[Spoiler hidden]")
     .replace(/<br\s*\/?\>/gi, "\n")
     .replace(/<\/?[^>]+(>|$)/g, "")
     .replace(/\[(.*?)\]\((.*?)\)/g, "$1")

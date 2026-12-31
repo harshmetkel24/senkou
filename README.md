@@ -41,17 +41,24 @@ Senkou (線光) is an IMDB-style experience for anime, manga, and characters. St
 - Switch between featured anime using the spotlight covers or arrows. Press `Cmd/Ctrl+K` to search, open a poster for details, or sign in to save a title to your watchlist.
 - Senkou Roulette picks from the first 20 trending matches, skipping music videos and titles labeled as promos or trailers. Set a mood and a maximum runtime per episode or film. Spin again for a different title until you have seen the full set. A link like `/?roulette=mystery&minutes=10` shares the filters, and each visitor draws their own pick.
 - Sidebar-first Anime, Manga, and Characters routes that preload AniList data in loaders, hydrate client search from URL params, and reuse cached list data inside detail panels.
-- A universal `/search` route with Search Plus Ultra scope, format/season/year controls, category chips, shareable URL state, and empty/error handling.
+- Press Up or Down to highlight suggestions and Enter to open a title. Escape returns to the field. Enter with no highlight searches instead.
+- The main search field opens Plus Ultra when empty. Use Filters or Alt+Down while typing. Choose one or more illustrated categories. A name is optional: Show results opens the matching library, most popular first. For example, `/anime?season=FALL&year=2026` lists Fall 2026 anime. Anime years support swiping, arrow keys, and direct selection back to 1940. Suggestions and results use the same filters. The counts describe the results displayed. View all keeps relevant filters. Clear query keeps filters and Clear filters keeps the query. AniList spoiler blocks are masked before display.
+- The search field also reads filter words. Type `fall 2026`, `movie 1998` or `2026年秋アニメ` and press Enter to browse. With a title and a year, such as `Naruto 2002`, the filters appear as the first suggestion. Enter still searches the exact text unless you highlight it. The word list is in `src/lib/search-words.ts`.
+- Search includes paused and announced titles and leaves out cancelled ones. An unreleased anime says so instead of showing streaming links. Links with invalid filters open the page without them.
+- Anime details load AniList streaming links on demand. Senkou opens official title pages externally and never hosts or plays video. Six titles have dated US and India listings checked against JustWatch. Only matching AniList providers are shown for those checks. The checks expire after seven days. For other titles and regions, the app marks the links unconfirmed and offers a regional JustWatch search. Refresh the dated list and its tests in `src/data/queries/watch.ts` only after checking the linked regional guides.
+- Where to watch suggests a country from the device time zone when supported, without geolocation or a country lookup service. Your manual selection, including No region, takes priority until you switch back to Auto. Viewing links use local provider logos and show the service name if artwork is unavailable. The icons in `public/providers/` come from [Simple Icons 13.21.0](https://github.com/simple-icons/simple-icons/tree/13.21.0/icons), [Hoopla](https://library.hoopladigital.com/resources/brand-assets/hoopla-digital-logos/) and Wikimedia Commons ([Hulu](https://commons.wikimedia.org/wiki/File:Hulu_logo_%282018%29.svg), [Disney+](https://commons.wikimedia.org/wiki/File:Disney%2B_logo.svg), [HIDIVE](https://commons.wikimedia.org/wiki/File:Hidive_text_logo.svg), [iQIYI](https://commons.wikimedia.org/wiki/File:IQIYI_logo_%282022%29.svg)).
+- Roulette prefers regular titles before specials and OVAs. Short pools can still include extras. The app labels them and lets you increase a ten-minute limit to 25 minutes. Reduced motion skips the reel and ticket animation.
+- The home decorations use local calendar dates in `src/components/home/season.ts`. Christmas runs December 24–26 and New Year runs December 30 through January 3. New Year adds an indigo sky, illustrated fireworks, a sunrise over Mount Fuji in the expanded sidebar, and warm highlights. Reduced motion keeps the art still. Hide or restore an event using the sparkle or snowflake. Your preference stays in this browser for that event.
+- Public navigation reuses the current tab’s session display for up to a minute. Sign-in and profile changes refresh it, logout clears the page, and protected routes still check the session on the server. React Query keeps public feeds for five minutes, searches for two and platform links for fifteen.
 - Auth preview: email/password registration + login with bcrypt hashes stored in Postgres, cookie sessions driven by `SESSION_SECRET`, and watchlist add/remove actions.
 - Profile polish: system-generated "Joined Since" metadata alongside editable profile fields.
 - UX polish: skeleton grids, lazy media, spotlight carousels, retry/backoff messaging on AniList hiccups, a reduced-motion option for the reel, and hotkeys (`Cmd/Ctrl+K`, `Cmd/Ctrl+S`, Shift+?).
-- i18n: Full internationalization with English and Japanese translations using `i18next` + `react-i18next`, browser language detection, and localStorage persistence.
-- PWA-ready: Web app manifest, service worker with network-first API caching and cache-first image strategy, and offline fallback for AniList data.
+- English and Japanese labels cover the shell, Home, search, results, cards and detail windows. Still in English: the headings and carousels on the Anime, Manga and Characters pages, the footer, the shortcuts window, route error pages, sign-in, profile and the spoiler mask. Labels use `i18next` and `react-i18next`. The browser remembers your language choice. Titles and synopses keep the language supplied by AniList.
+- The service worker caches static assets and images. AniList queries use the in-memory cache in the current tab and require a connection for new results.
 - Theme toggle: Dark/light mode switching with localStorage persistence and Radix color tokens.
 
 ## Coming soon
 
-- Infinite scroll with `useInfiniteQuery` + IntersectionObserver sentinels across list routes.
 - Staff route with rich detail panels and shared AniList fragments.
 - Sticky filter/search bar with quick toggles for format, season, and year.
 - Auth.js OAuth (GitHub/Google) plus optional magic links.
@@ -66,7 +73,7 @@ Senkou (線光) is an IMDB-style experience for anime, manga, and characters. St
   - [x] Cards ship skeletons, lazy art, empty/error states, and rate-limit-aware retries.
   - [x] Auth + watchlist preview backed by Neon/Drizzle so saved titles show up on the home shelf.
 - **Stage 2 — Coming next**
-  - [ ] Infinite scroll with `useInfiniteQuery` + IntersectionObserver sentinels across list routes.
+  - [x] Home and library grids load the next page as you scroll. A failed request leaves earlier cards on screen and offers Retry next page.
   - [ ] Sticky filter/search bar with quick toggles for format, season, and year.
   - [ ] Swap to Auth.js OAuth (GitHub/Google) or magic links on top of hardened cookies/sessions.
   - [ ] Server Actions for watchlists with optimistic updates, CSRF protection, and rate-limited mutations.
@@ -87,9 +94,9 @@ Senkou (線光) is an IMDB-style experience for anime, manga, and characters. St
 
 ## Performance & resilience
 
-- AniList calls retry with exponential backoff + jitter; errors bubble to UI with actionable retry/clear states.
+- AniList requests have a ten-second timeout. Only server errors trigger automatic retries. A rate limit pauses pagination until you retry. A failed search keeps the query and hides the result count.
 - Skeletons and lazy images reduce layout shifts; cached list data is reused for detail panels and watchlist writes.
-- Keyboard accessibility: Cmd/Ctrl+K (focus hero search), Cmd/Ctrl+S (toggle sidebar), Shift+? (open help).
+- Keyboard accessibility: Cmd/Ctrl+K (focus search on this page), Cmd/Ctrl+S (toggle sidebar), Shift+? (open help).
 - Keep Web Vitals budgets in mind (TTFB < 200 ms cached, LCP < 2.5 s, CLS < 0.05) and avoid leaking secrets.
 
 ## Getting started

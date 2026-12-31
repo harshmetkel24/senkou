@@ -1,7 +1,7 @@
-import { Image } from "@unpic/react";
-import { Flame, Heart, Sparkles } from "@/lib/icons";
+import { Heart, Sparkles } from "@/lib/icons";
 
 import type { CharacterListItem } from "@/data/queries/characters";
+import { usePageTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export type CharacterCardData = CharacterListItem;
@@ -12,36 +12,36 @@ type CharacterCardProps = {
 };
 
 export function CharacterCard({ character, onSelect }: CharacterCardProps) {
+  const { t, language } = usePageTranslation();
   return (
     <button
       type="button"
       onClick={() => onSelect?.(character)}
       className={cn(
-        "group flex flex-col rounded-3xl border border-border/80 bg-gradient-to-b from-card/80 to-background/30 p-5 text-left shadow-(--shadow-soft) transition hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+        "group flex min-w-0 flex-col wrap-anywhere rounded-3xl border border-border/80 bg-gradient-to-b from-card/80 to-background/30 p-5 text-left [content-visibility:auto] [contain-intrinsic-size:auto_300px] transition hover:border-primary/60 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-primary"
       )}
-      aria-label={`Open profile for ${character.name}`}
+      aria-label={t("character.open", { name: character.name })}
     >
-      <div className="flex gap-4">
-        <div className="relative h-36 w-28 overflow-hidden rounded-2xl border border-border/60 bg-background/40">
-          <Image
+      <div className="flex gap-3">
+        <div className="relative h-36 w-24 sm:w-28 overflow-hidden rounded-2xl border border-border/60 bg-background/40">
+          <img
             src={character.image}
             alt={character.name}
             width={600}
             height={800}
-            loading="lazy"
+            loading="lazy" decoding="async"
             className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
-          <div className="absolute left-2 top-2 rounded-full border border-white/20 bg-black/40 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.35em] text-white">
-            {character.gender ?? "Icon"}
-          </div>
         </div>
 
-        <div className="flex flex-1 flex-col gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.4em] text-muted-foreground">
-              {character.nativeName ?? "Character"}
-            </p>
+            {character.nativeName && (
+              <p className="text-xs tracking-widest text-muted-foreground">
+                {character.nativeName}
+              </p>
+            )}
             <h3 className="mt-1 text-xl font-semibold leading-tight text-foreground">
               {character.name}
             </h3>
@@ -51,7 +51,7 @@ export function CharacterCard({ character, onSelect }: CharacterCardProps) {
             {character.favorites ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-border/70 px-2 py-1">
                 <Heart className="h-4 w-4 text-rose-400" />
-                {Intl.NumberFormat("en", {
+                {Intl.NumberFormat(language, {
                   notation: "compact",
                 }).format(character.favorites)}
               </span>
@@ -59,13 +59,7 @@ export function CharacterCard({ character, onSelect }: CharacterCardProps) {
             {character.age ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-border/70 px-2 py-1">
                 <Sparkles className="h-4 w-4 text-amber-400" />
-                Age {character.age}
-              </span>
-            ) : null}
-            {character.appearances.length ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-border/70 px-2 py-1">
-                <Flame className="h-4 w-4 text-primary" />
-                {character.appearances.length} roles
+                {t("character.age", { age: character.age })}
               </span>
             ) : null}
           </div>
@@ -73,8 +67,7 @@ export function CharacterCard({ character, onSelect }: CharacterCardProps) {
       </div>
 
       <p className="mt-4 line-clamp-3 text-sm text-muted-foreground">
-        {character.description ??
-          "We are still collecting lore for this standout character."}
+        {character.description || t("character.noBiography")}
       </p>
 
       {character.appearances.length ? (

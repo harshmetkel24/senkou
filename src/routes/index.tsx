@@ -12,8 +12,8 @@ import "@/components/home/home.css";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 
-import { Suspense, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { lazy, Suspense, useState } from "react";
+import { usePageTranslation } from "@/lib/i18n";
 
 import { PendingComponent } from "@/components/helpers/PendingComponent";
 import { RouteErrorBoundary } from "@/components/helpers/RouteErrorBoundary";
@@ -23,13 +23,13 @@ import {
   type MediaDetailData,
 } from "@/components/media/media-detail-panel";
 import { SearchBar } from "@/components/ui/search-bar";
-import {
-  WatchlistShelf,
-  WatchlistShelfSkeleton,
-} from "@/components/watchlist/watchlist-shelf";
 
 import { useWatchlistAdd } from "@/hooks/use-watchlist-add";
 import { useAuth } from "@/hooks/useAuth";
+
+const WatchlistShelf = lazy(() =>
+  import("@/components/watchlist/watchlist-shelf").then(module => ({ default: module.WatchlistShelf })),
+);
 
 export const Route = createFileRoute("/")({
   validateSearch: z.object({
@@ -54,11 +54,11 @@ export const Route = createFileRoute("/")({
 });
 
 function App() {
-  const { t } = useTranslation("home");
+  const { t } = usePageTranslation("home");
   const { mood = "all", roulette, minutes } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { user } = useAuth();
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, error } =
     useSuspenseInfiniteQuery(trendingAnimeInfiniteQueryOptions(mood));
   const [activeMedia, setActiveMedia] = useState<MediaDetailData | undefined>();
 
@@ -73,7 +73,7 @@ function App() {
     <div className="senkou-home min-h-screen">
       <div className="relative">
         <div className="home-tools">
-          <SearchBar variant="hero" placeholderSuggestions={[t("search")]} />
+          <SearchBar />
           <Roulette
             mood={mood}
             activeMood={roulette}
@@ -99,7 +99,7 @@ function App() {
       <div className="home-shelves">
         {user ? (
           <Suspense
-            fallback={<WatchlistShelfSkeleton displayName={user.displayName} />}
+            fallback={<div className="min-h-48" aria-busy="true" />}
           >
             <WatchlistShelf />
           </Suspense>
@@ -143,6 +143,7 @@ function App() {
             fetchNextPage={fetchNextPage}
             hasNextPage={hasNextPage}
             isFetchingNextPage={isFetchingNextPage}
+            nextPageError={isFetchNextPageError ? error : null}
           />
         </section>
       </div>

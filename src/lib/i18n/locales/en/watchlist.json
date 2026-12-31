@@ -6,5 +6,15 @@
   "completed": "Completed",
   "planToWatch": "Plan to Watch",
   "dropped": "Dropped",
-  "onHold": "On Hold"
+  "onHold": "On Hold",
+  "signInToAdd": "Sign in to add",
+  "saving": "Saving…",
+  "removing": "Removing…",
+  "savedHint": "Already in your watchlist.",
+  "saveHint": "Save this pick to revisit from your home feed.",
+  "added": "Added to watchlist",
+  "exists": "Already in your watchlist",
+  "removed": "Removed from watchlist",
+  "updateFailed": "Watchlist update failed",
+  "updateFailedHint": "Unable to update your watchlist right now."
 }

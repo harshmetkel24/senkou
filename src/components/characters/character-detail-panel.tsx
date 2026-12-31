@@ -1,72 +1,68 @@
+import { CharacterPortrait } from "./character-portrait";
+import { useDetailFocus } from "@/hooks/use-detail-focus";
+import * as Dialog from "@radix-ui/react-dialog";
 import { Image } from "@unpic/react";
-import { Flame, Heart, ImageOff, Sparkles, User, X } from "@/lib/icons";
+import { Heart, ImageOff, Sparkles, User, X } from "@/lib/icons";
 
+import { usePageTranslation } from "@/lib/i18n";
 import type { CharacterCardData } from "./character-card";
 
 type CharacterDetailPanelProps = {
   character?: CharacterCardData;
   open: boolean;
   onClose: () => void;
+  onCloseAutoFocus?: (event: Event) => void;
 };
 
 export function CharacterDetailPanel({
   character,
   open,
   onClose,
+  onCloseAutoFocus,
 }: CharacterDetailPanelProps) {
+  const { t, language } = usePageTranslation();
+  const focus = useDetailFocus(onCloseAutoFocus);
   if (!character) return null;
 
   return (
-    <div
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-6 transition-opacity ${
-        open ? "opacity-100" : "pointer-events-none opacity-0"
-      }`}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${character.name} details`}
-    >
-      <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
-      <article className="relative z-10 grid max-h-[92vh] w-full max-w-5xl grid-cols-1 overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-b from-card/90 via-background/95 to-background shadow-(--shadow-immersive) md:grid-cols-[320px_minmax(0,1fr)]">
-        <div className="relative h-full bg-black/30">
-          <Image
-            src={character.image}
-            alt={character.name}
-            width={700}
-            height={900}
-            className="h-full w-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/10 to-black/50" />
-          <div className="absolute left-6 top-6 rounded-full border border-white/20 bg-black/40 px-4 py-1 text-sm font-semibold uppercase tracking-[0.4em] text-white">
-            Icon
-          </div>
+    <Dialog.Root open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/70" />
+        <Dialog.Content {...focus} aria-describedby={undefined}
+          className="fixed top-1/2 left-1/2 z-50 grid max-h-[92dvh] w-[calc(100%-2rem)] max-w-5xl -translate-x-1/2 -translate-y-1/2 grid-cols-1 grid-rows-[min(30dvh,15rem)_minmax(0,1fr)] overflow-hidden rounded-3xl border border-border bg-background text-[var(--slate-12)] shadow-(--shadow-immersive) md:grid-cols-[min(32%,320px)_minmax(0,1fr)] md:grid-rows-1">
+        <div className="relative min-h-0 overflow-hidden bg-black/30">
+          <CharacterPortrait character={character} />
           <button
             type="button"
-            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/30 text-white hover:bg-white/10"
+            className="absolute right-4 top-4 flex size-11 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white hover:bg-black/90"
             onClick={onClose}
-            aria-label="Close details"
+            aria-label={t("details.close")}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="flex flex-col gap-6 overflow-y-auto px-6 py-6 md:px-8 md:py-8">
+        <div className="flex min-h-0 flex-col gap-6 overflow-y-auto overscroll-contain wrap-anywhere px-6 py-6 md:px-8 md:py-8">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.4em] text-muted-foreground">
-              {character.nativeName ?? "Legend"}
-            </p>
-            <h2 className="mt-2 text-3xl font-black leading-tight text-foreground md:text-4xl">
+            {character.nativeName && (
+              <p className="text-sm tracking-widest text-muted-foreground">
+                {character.nativeName}
+              </p>
+            )}
+            <Dialog.Title className="mt-2 text-3xl font-black leading-tight text-foreground md:text-4xl">
               {character.name}
-            </h2>
+            </Dialog.Title>
           </div>
 
           <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
             {character.favorites ? (
               <span className="inline-flex items-center gap-2 rounded-2xl border border-border/70 bg-background/40 px-3 py-1">
                 <Heart className="h-4 w-4 text-rose-400" />
-                {Intl.NumberFormat("en", {
-                  notation: "compact",
-                }).format(character.favorites)}{" "}
-                favorites
+                {t("character.favorites", {
+                  value: Intl.NumberFormat(language, {
+                    notation: "compact",
+                  }).format(character.favorites),
+                })}
               </span>
             ) : null}
             {character.gender ? (
@@ -78,31 +74,24 @@ export function CharacterDetailPanel({
             {character.age ? (
               <span className="inline-flex items-center gap-2 rounded-2xl border border-border/70 bg-background/40 px-3 py-1">
                 <Sparkles className="h-4 w-4 text-amber-300" />
-                Age {character.age}
-              </span>
-            ) : null}
-            {character.appearances.length ? (
-              <span className="inline-flex items-center gap-2 rounded-2xl border border-border/70 bg-background/40 px-3 py-1">
-                <Flame className="h-4 w-4 text-primary" />
-                {character.appearances.length} appearances
+                {t("character.age", { age: character.age })}
               </span>
             ) : null}
           </div>
 
           <section className="space-y-3">
             <h3 className="text-xs font-semibold uppercase tracking-[0.35em] text-muted-foreground">
-              Biography
+              {t("character.biography")}
             </h3>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {character.description ??
-                "More lore coming soon for this iconic character."}
+            <p className="text-base leading-7 wrap-anywhere whitespace-pre-line">
+              {character.description || t("character.noBiography")}
             </p>
           </section>
 
           {character.appearances.length ? (
             <section className="space-y-3">
               <h3 className="text-xs font-semibold uppercase tracking-[0.35em] text-muted-foreground">
-                Notable appearances
+                {t("character.notable")}
               </h3>
               <div className="grid gap-3 sm:grid-cols-2">
                 {character.appearances.map((media) => (
@@ -125,7 +114,7 @@ export function CharacterDetailPanel({
                     </div>
                     <div>
                       <p className="text-[11px] uppercase tracking-[0.35em] text-muted-foreground">
-                        {media.format ?? media.type ?? "Media"}
+                        {media.format && t("search:formats." + media.format)}
                       </p>
                       <p className="text-sm font-semibold leading-snug">
                         {media.title}
@@ -137,7 +126,8 @@ export function CharacterDetailPanel({
             </section>
           ) : null}
         </div>
-      </article>
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

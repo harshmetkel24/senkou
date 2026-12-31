@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 280">
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe092"/><stop offset=".55" stop-color="#ff9167"/><stop offset="1" stop-color="#e84273"/></linearGradient>
+    <radialGradient id="dawn"><stop stop-color="#ff896d" stop-opacity=".85"/><stop offset="1" stop-color="#ff647d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="land" x2="0" y2="1"><stop stop-color="#322656"/><stop offset="1" stop-color="#100e2b"/></linearGradient>
+    <path id="star" d="M0-7 1-1 6 0 1 1 0 7-1 1-6 0-1-1Z" fill="#ffdc97"/>
+    <pattern id="waves" width="40" height="20" patternUnits="userSpaceOnUse">
+      <path d="M0 20a20 20 0 0 1 40 0m-36 0a16 16 0 0 1 32 0m-28 0a12 12 0 0 1 24 0m-20 0a8 8 0 0 1 16 0m-12 0a4 4 0 0 1 8 0" fill="none" stroke="#ffd79c" stroke-opacity=".28"/>
+    </pattern>
+  </defs>
+  <circle cx="203" cy="132" r="132" fill="url(#dawn)"/>
+  <circle cx="203" cy="132" r="67" fill="url(#sun)"/>
+  <circle cx="203" cy="132" r="75" fill="none" stroke="#ffd590" stroke-opacity=".62"/>
+  <g fill="#ffe1a1"><circle cx="77" cy="64" r="1.4"/><circle cx="55" cy="105" r="2"/><circle cx="135" cy="38" r="1.5"/><circle cx="296" cy="76" r="2"/></g>
+  <use href="#star" x="95" y="96"/><use href="#star" x="238" y="32"/><use href="#star" x="28" y="76"/>
+  <g fill="none" stroke="#ffe2ae" stroke-linecap="round">
+    <path d="M-3 153h76q12 0 12-7t-12-7H34q-8 0-8-5t8-5h110m85-12h52q14 0 14-8t-12-8h-29m14 32h60" stroke-width="3"/>
+    <path d="M-4 160h115m94-37h105M50 122h53m139-27h68"/>
+  </g>
+  <path fill="#ce7080" d="m0 170 53 13 41-11 105 25 47-29 24-3 50-28v130H0Z"/>
+  <path fill="url(#land)" d="M-10 219Q92 182 145 121l21 3q67 66 165 86v80H-10Z"/>
+  <path fill="#744271" d="m164 124 8 29-4-7 9 35 3-13 16 20-10-25 33 29-4-10 42 19-15-15q-41-20-78-62"/>
+  <path fill="#ffe9d2" d="M87 171q35-25 58-50l21 3q19 19 54 44l-29-12 4 9-22-20 4 12-16-18-8 18-4-12-22 26 7-21-21 15 4-8Z"/>
+  <path fill="#211a43" d="M0 195q63 1 149 39l38-6q75-31 133-40v92H0Z"/>
+  <path fill="url(#waves)" d="M0 230q52-20 158 0t162-3v53H0Z"/>
+</svg>

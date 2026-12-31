@@ -42,6 +42,12 @@ export function HotkeysModal({
             </kbd>
           </div>
           <div className="flex justify-between items-center">
+            <span className="text-sm font-medium">Filters in search</span>
+            <kbd className="px-3 py-2 bg-muted rounded-md text-base font-mono border">
+              Alt+↓
+            </kbd>
+          </div>
+          <div className="flex justify-between items-center">
             <span className="text-sm font-medium">Toggle Sidebar</span>
             <kbd className="px-3 py-2 bg-muted rounded-md text-base font-mono border">
               ⌘+S

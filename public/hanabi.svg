@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -120 240 240">
+  <defs>
+    <radialGradient id="halo">
+      <stop stop-color="white" stop-opacity=".85"/><stop offset=".1" stop-color="#ffd292" stop-opacity=".5"/>
+      <stop offset=".45" stop-color="#ff8e4e" stop-opacity=".23"/><stop offset="1" stop-color="#da238b" stop-opacity="0"/>
+    </radialGradient>
+    <g id="jet" fill="#ffdf8f">
+      <path d="M0-19 Q-3-40 0-82 Q2-60 0-19M0-89q-2-6 0-9 2 3 0 9" />
+      <circle cy="-103" r="1.65" fill="#fff9ce"/>
+      <path d="M4-23 14-69 13-56Z" fill="#fff9ed"/>
+      <circle cx="13.8" cy="-74" r="1.7" fill="white"/>
+      <path d="m17-82 2-4-1-4-2 4z" fill="#ffafa4"/>
+    </g>
+    <g id="quarter">
+      <use href="#jet"/><use href="#jet" transform="rotate(22.5) scale(.94)"/>
+      <use href="#jet" transform="rotate(45)"/><use href="#jet" transform="rotate(67.5) scale(.94)"/>
+      <path fill="#fff6cf" d="m39-103 2 7 6 1-6 1-2 7-2-7-6-1 6-1zM4-40l2 8 7 2-7 1-2 8-1-8-7-1 7-2z"/>
+    </g>
+  </defs>
+  <circle r="119" fill="url(#halo)"/>
+  <use href="#quarter"/><use href="#quarter" transform="rotate(90)"/>
+  <use href="#quarter" transform="rotate(180)"/><use href="#quarter" transform="rotate(270)"/>
+  <path d="M0-19 3-3 16 0 3 3 0 19-3 3-16 0-3-3Z" fill="#ffffd1"/>
+</svg>

@@ -14,7 +14,6 @@ type LoginInput = z.infer<typeof loginInputSchema>;
 export const loginFn = createServerFn({ method: "POST" })
   .inputValidator((data: LoginInput) => loginInputSchema.parse(data))
   .handler(async ({ data }) => {
-    const { authenticateUser } = await import("@/lib/auth");
 
     try {
       const user = await authenticateUser(data.email, data.password);
@@ -49,3 +48,15 @@ export const logoutFn = createServerFn({ method: "POST" }).handler(async () => {
     throw new Error("Failed to log out");
   }
 });
+
+async function authenticateUser(email: string, password: string) {
+  const { getUserByEmail } = await import("@/lib/server/user");
+  const { default: bcrypt } = await import("bcryptjs");
+  const user = await getUserByEmail(email);
+  if (!user) {
+    throw new Error("User with this email does not exist");
+  }
+
+  const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+  return isPasswordValid ? user : null;
+}

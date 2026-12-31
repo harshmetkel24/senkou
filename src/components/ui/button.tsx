@@ -16,9 +16,9 @@ const buttonVariants = cva(
         outline:
           "border bg-background shadow-xs hover:bg-[var(--amber-9)] hover:text-accent-foreground active:bg-[var(--amber-10)] active:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-[var(--amber-9)] dark:active:bg-[var(--amber-10)]",
         secondary:
-          "bg-accent text-secondary-foreground hover:bg-[var(--amber-10)] active:bg-[var(--amber-10)]",
+          "bg-accent text-accent-foreground hover:bg-[var(--amber-10)] active:bg-[var(--amber-10)]",
         ghost:
-          "hover:bg-[var(--amber-12)] hover:text-accent-foreground active:bg-[var(--amber-10)] active:text-accent-foreground dark:hover:bg-[var(--amber-9)] dark:active:bg-[var(--amber-10)]",
+          "hover:bg-accent hover:text-accent-foreground active:bg-[var(--amber-10)] active:text-accent-foreground dark:hover:bg-[var(--amber-9)] dark:active:bg-[var(--amber-10)]",
         icon: "bg-transparent text-foreground hover:bg-transparent active:bg-transparent focus-visible:ring-ring/40",
         link: "text-primary underline-offset-4 hover:underline active:text-[var(--primary-pressed)]",
       },

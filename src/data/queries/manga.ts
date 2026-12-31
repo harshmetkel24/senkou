@@ -36,6 +36,7 @@ const TRENDING_MANGA_QUERY = /* GraphQL */ `
         }
         staff(perPage: 6) {
           edges {
+            role
             node {
               id
               name {
@@ -86,6 +87,7 @@ type MangaMedia = {
   } | null;
   staff: {
     edges: Array<{
+      role: string | null;
       node: {
         id: number;
         name: { full: string | null; native: string | null } | null;
@@ -115,7 +117,7 @@ export type MangaListItem = {
   averageScore?: number;
   popularity?: number;
   genres: string[];
-  studios: string[];
+  credits: Array<{ id: number; name: string; roles: string[] }>;
   description?: string;
 };
 
@@ -124,12 +126,18 @@ export type MangaListPage = {
   pageInfo: MangaPageQueryResult["Page"]["pageInfo"];
 };
 
-const normalizeStaff = (media: MangaMedia): MangaListItem["studios"] => {
-  if (!media.staff?.edges.length) return [];
-
-  return media.staff.edges
-    .map((edge) => edge?.node?.name?.full ?? edge?.node?.name?.native ?? null)
-    .filter((value): value is string => Boolean(value));
+const normalizeStaff = (media: MangaMedia): MangaListItem["credits"] => {
+  const credits = new Map<number, MangaListItem["credits"][number]>();
+  for (const edge of media.staff?.edges ?? []) {
+    const person = edge?.node;
+    const name = person?.name?.full || person?.name?.native;
+    if (!person || !name) continue;
+    const credit = credits.get(person.id) ?? { id: person.id, name, roles: [] as string[] };
+    const role = edge?.role?.trim();
+    if (role && !credit.roles.includes(role)) credit.roles.push(role);
+    credits.set(person.id, credit);
+  }
+  return Array.from(credits.values());
 };
 
 const normalizeManga = (media: MangaMedia): MangaListItem => {
@@ -160,7 +168,7 @@ const normalizeManga = (media: MangaMedia): MangaListItem => {
     averageScore: media.averageScore ?? undefined,
     popularity: media.popularity ?? undefined,
     genres: media.genres?.filter(Boolean) ?? [],
-    studios: normalizeStaff(media),
+    credits: normalizeStaff(media),
     description: sanitizeDescription(media.description),
   };
 };
@@ -184,8 +192,10 @@ const SEARCH_MANGA_QUERY = /* GraphQL */ `
   query SearchManga(
     $page: Int!
     $perPage: Int!
-    $search: String!
+    $search: String
+    $sort: [MediaSort]
     $format: MediaFormat
+    $country: CountryCode
   ) {
     Page(page: $page, perPage: $perPage) {
       pageInfo {
@@ -199,8 +209,9 @@ const SEARCH_MANGA_QUERY = /* GraphQL */ `
         type: MANGA
         search: $search
         format: $format
-        sort: [SEARCH_MATCH, POPULARITY_DESC]
-        status_in: [RELEASING, FINISHED]
+        countryOfOrigin: $country
+        sort: $sort
+        status_not: CANCELLED
         isAdult: false
       ) {
         id
@@ -220,6 +231,7 @@ const SEARCH_MANGA_QUERY = /* GraphQL */ `
         }
         staff(perPage: 6) {
           edges {
+            role
             node {
               id
               name {
@@ -244,33 +256,25 @@ type MangaSearchFilters = {
 };
 
 export const fetchMangaSearch = async (
-  searchTerm: string,
+  searchTerm: string | undefined,
   page = 1,
   perPage = 20,
   filters: MangaSearchFilters = {},
 ): Promise<MangaListPage> => {
   const sanitizedSearch = sanitizeSearchTerm(searchTerm);
 
-  if (!sanitizedSearch) {
-    return {
-      items: [],
-      pageInfo: {
-        total: 0,
-        perPage,
-        currentPage: page,
-        lastPage: 0,
-        hasNextPage: false,
-      },
-    };
-  }
-
+  const country = filters.format === "MANHWA" ? "KR" : filters.format === "MANHUA" ? "CN" : undefined;
   const data = await fetchAniList<MangaPageQueryResult>({
     query: SEARCH_MANGA_QUERY,
     variables: {
       page,
       perPage,
       search: sanitizedSearch,
-      format: filters.format,
+      sort: sanitizedSearch
+        ? ["SEARCH_MATCH", "POPULARITY_DESC"]
+        : ["POPULARITY_DESC"],
+      format: country ? "MANGA" : filters.format,
+      country,
     },
   });
 

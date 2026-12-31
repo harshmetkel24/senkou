@@ -1,9 +1,8 @@
 import {
-  keepPreviousData,
   useQuery,
   type UseQueryResult,
 } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AlertCircle, RefreshCw, Search as SearchIcon } from "@/lib/icons";
 import { useState, type ReactNode } from "react";
 import { z } from "zod";
@@ -20,108 +19,77 @@ import {
   type MediaDetailData,
 } from "@/components/media/media-detail-panel";
 import { MediaGrid, MediaGridSkeleton } from "@/components/media/media-grid";
-import { SearchPlusUltraPanel } from "@/components/search/search-plus-ultra";
 import { Button } from "@/components/ui/button";
 import { fetchAnimeSearch } from "@/data/queries/anime";
-import { fetchCharacterSearch } from "@/data/queries/characters";
+import {
+  fetchCharacterSearch,
+  fetchTrendingCharacters,
+} from "@/data/queries/characters";
 import { fetchMangaSearch } from "@/data/queries/manga";
 import { useWatchlistAdd } from "@/hooks/use-watchlist-add";
 import {
-  getSearchCategoryLabel,
+  browseScopes,
+  decodeSearchCategoriesParam,
+  scopeFilters,
   SEARCH_ANIME_FORMAT_VALUES,
   SEARCH_CATEGORY_VALUES,
   SEARCH_MANGA_FORMAT_VALUES,
   SEARCH_MEDIA_FORMAT_VALUES,
-  SEARCH_SEASON_VALUES,
-  sortSearchCategories,
   type SearchCategory,
-  type SearchMediaFormat,
-  type SearchSeason,
+  type SearchFilters,
 } from "@/lib/constants/search";
+import { usePageTranslation } from "@/lib/i18n";
+import { filterLabel, requestErrorLabel } from "@/lib/search-labels";
+import { queryParam, seasonParam, yearParam } from "@/lib/search-params";
 
 const OVERVIEW_PAGE_SIZE = 6;
 
-type SearchFilters = {
-  format?: SearchMediaFormat;
-  season?: SearchSeason;
-  year?: number;
-};
-
 const searchSchema = z.object({
-  q: z
-    .string()
-    .trim()
-    .max(60, "Search queries are capped at 60 characters")
-    .optional()
-    .transform((value) => (value && value.length ? value : undefined)),
-  categories: z
-    .union([
-      z.enum(SEARCH_CATEGORY_VALUES),
-      z.array(z.enum(SEARCH_CATEGORY_VALUES)),
-    ])
-    .optional()
-    .transform((value) => {
-      if (!value) return [] as SearchCategory[];
-      const list = Array.isArray(value) ? value : [value];
-      return sortSearchCategories(list);
+  q: queryParam,
+  categories: z.unknown().transform(decodeSearchCategoriesParam),
+  format: z.enum(SEARCH_MEDIA_FORMAT_VALUES).optional().catch(undefined),
+  season: seasonParam,
+  year: yearParam,
+});
+
+const fetchers = {
+  anime: (query: string | undefined, { format, season, year }: SearchFilters) =>
+    fetchAnimeSearch(query, 1, OVERVIEW_PAGE_SIZE, {
+      format: SEARCH_ANIME_FORMAT_VALUES.find((f) => f === format),
+      season,
+      seasonYear: year,
     }),
-  format: z.enum(SEARCH_MEDIA_FORMAT_VALUES).optional(),
-  season: z.enum(SEARCH_SEASON_VALUES).optional(),
-  year: z.preprocess((value) => {
-    if (value === undefined || value === null || value === "") return undefined;
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : undefined;
-  }, z.number().int().min(1940).max(2100).optional()),
-});
+  manga: (query: string | undefined, { format }: SearchFilters) =>
+    fetchMangaSearch(query, 1, OVERVIEW_PAGE_SIZE, {
+      format: SEARCH_MANGA_FORMAT_VALUES.find((f) => f === format),
+    }),
+  characters: (query: string | undefined, _: SearchFilters) =>
+    query
+      ? fetchCharacterSearch(query, 1, OVERVIEW_PAGE_SIZE)
+      : fetchTrendingCharacters(1, OVERVIEW_PAGE_SIZE),
+};
 
-const animeOverviewQueryOptions = (query: string, filters: SearchFilters) => {
-  const isAnimeFormat =
-    filters.format && SEARCH_ANIME_FORMAT_VALUES.includes(filters.format);
-  const resolvedFormat = isAnimeFormat ? filters.format : undefined;
-
+const overviewQueryOptions = <C extends SearchCategory>(
+  category: C,
+  query: string | undefined,
+  filters: SearchFilters,
+) => {
+  const { categories: _, ...own } = scopeFilters(filters, [category]);
   return {
-    queryKey: [
-      "search",
-      "overview",
-      "anime",
-      query,
-      resolvedFormat ?? null,
-      filters.season ?? null,
-      filters.year ?? null,
-    ],
+    queryKey: ["search", "overview", category, query, own],
     queryFn: () =>
-      fetchAnimeSearch(query, 1, OVERVIEW_PAGE_SIZE, {
-        format: resolvedFormat,
-        season: filters.season,
-        seasonYear: filters.year,
-      }),
+      fetchers[category](query, filters) as ReturnType<(typeof fetchers)[C]>,
     staleTime: 1000 * 60 * 2,
-    placeholderData: keepPreviousData,
   };
 };
 
-const mangaOverviewQueryOptions = (query: string, filters: SearchFilters) => {
-  const isMangaFormat =
-    filters.format && SEARCH_MANGA_FORMAT_VALUES.includes(filters.format);
-  const resolvedFormat = isMangaFormat ? filters.format : undefined;
-
-  return {
-    queryKey: ["search", "overview", "manga", query, resolvedFormat ?? null],
-    queryFn: () =>
-      fetchMangaSearch(query, 1, OVERVIEW_PAGE_SIZE, {
-        format: resolvedFormat,
-      }),
-    staleTime: 1000 * 60 * 2,
-    placeholderData: keepPreviousData,
-  };
-};
-
-const characterOverviewQueryOptions = (query: string) => ({
-  queryKey: ["search", "overview", "characters", query],
-  queryFn: () => fetchCharacterSearch(query, 1, OVERVIEW_PAGE_SIZE),
-  staleTime: 1000 * 60 * 2,
-  placeholderData: keepPreviousData,
-});
+/** Libraries with something to show. A name searches them all by default. */
+const visibleScopes = (query: string | undefined, filters: SearchFilters) =>
+  !query
+    ? browseScopes(filters)
+    : filters.categories.length
+      ? filters.categories
+      : [...SEARCH_CATEGORY_VALUES];
 
 function withLegacyCategorySupport(
   search: Record<string, unknown> | null | undefined
@@ -139,68 +107,22 @@ function withLegacyCategorySupport(
   };
 }
 
-function formatCategoryList(
-  categories: SearchCategory[],
-  options: { lowercase?: boolean } = {}
-) {
-  const labels = categories.map((category) => {
-    const label = getSearchCategoryLabel(category);
-    return options.lowercase ? label.toLowerCase() : label;
-  });
-
-  if (!labels.length) return "";
-  if (labels.length === 1) return labels[0];
-  if (labels.length === 2) return `${labels[0]} and ${labels[1]}`;
-
-  const leading = labels.slice(0, -1).join(", ");
-  const trailing = labels[labels.length - 1];
-  return `${leading}, and ${trailing}`;
-}
-
 export const Route = createFileRoute("/search")({
   validateSearch: (search) =>
     searchSchema.parse(withLegacyCategorySupport(search) ?? {}),
-  loader: ({ context, search }) => {
-    const resolvedSearch = searchSchema.parse(
-      withLegacyCategorySupport(search) ?? {}
+  loaderDeps: ({ search }) => search,
+  loader: async ({ context, deps: resolvedSearch, preload }) => {
+    // A slow category should not block the other search sections.
+    if (!preload && !import.meta.env.SSR) return;
+    const { q, categories, ...media } = resolvedSearch;
+    const filters = scopeFilters({ categories, ...media }, categories);
+    await Promise.all(
+      visibleScopes(q, filters).map((category) =>
+        context.queryClient.prefetchQuery<unknown>(
+          overviewQueryOptions(category, q, filters),
+        ),
+      ),
     );
-
-    if (!resolvedSearch.q) return null;
-
-    const categoriesToPreload: SearchCategory[] = resolvedSearch.categories
-      .length
-      ? resolvedSearch.categories
-      : [...SEARCH_CATEGORY_VALUES];
-    const filters: SearchFilters = {
-      format: resolvedSearch.format,
-      season: resolvedSearch.season,
-      year: resolvedSearch.year,
-    };
-    const tasks: Array<Promise<unknown>> = [];
-
-    for (const category of categoriesToPreload) {
-      if (category === "anime") {
-        tasks.push(
-          context.queryClient.ensureQueryData(
-            animeOverviewQueryOptions(resolvedSearch.q, filters)
-          )
-        );
-      } else if (category === "manga") {
-        tasks.push(
-          context.queryClient.ensureQueryData(
-            mangaOverviewQueryOptions(resolvedSearch.q, filters)
-          )
-        );
-      } else {
-        tasks.push(
-          context.queryClient.ensureQueryData(
-            characterOverviewQueryOptions(resolvedSearch.q)
-          )
-        );
-      }
-    }
-
-    return Promise.all(tasks);
   },
   component: SearchRoute,
   errorComponent: (props) => (
@@ -234,149 +156,37 @@ function SearchRoute() {
     activeMediaId:
       activeMedia?.kind === "MANGA" ? activeMedia.media.id : undefined,
   });
-  const normalizedQuery = q ?? "";
-  const hasQuery = Boolean(normalizedQuery);
-  const normalizedCategories = categories ?? [];
-  const filters: SearchFilters = { format, season, year };
-  const scopedCategories =
-    normalizedCategories.length === SEARCH_CATEGORY_VALUES.length
-      ? []
-      : normalizedCategories;
-  const hasScopedCategories = scopedCategories.length > 0;
-  const scopedCategoryLabel = hasScopedCategories
-    ? formatCategoryList(scopedCategories)
-    : null;
-  const scopedCategoryLabelLowercase = hasScopedCategories
-    ? formatCategoryList(scopedCategories, { lowercase: true })
-    : null;
-  const showAnimeScope =
-    !hasScopedCategories || scopedCategories.includes("anime");
-  const showMangaScope =
-    !hasScopedCategories || scopedCategories.includes("manga");
-  const showCharacterScope =
-    !hasScopedCategories || scopedCategories.includes("characters");
-  const headerTitle = hasQuery
-    ? hasScopedCategories
-      ? `${scopedCategoryLabel} hits for "${normalizedQuery}"`
-      : `All hits for "${normalizedQuery}"`
-    : "Search everything";
-  const headerDescription = hasQuery
-    ? hasScopedCategories
-      ? `Locked on ${scopedCategoryLabelLowercase} only. Toggle the chips to widen the search.`
-      : "We aggregate the strongest anime, manga, and character matches before you dive deeper."
-    : "Use the hero search bar (Cmd/Ctrl+K) or the Search Plus Ultra scope chips to get started.";
-
-  const updateSearchParams = (updates: {
-    categories?: SearchCategory[];
-    format?: SearchMediaFormat | null;
-    season?: SearchSeason | null;
-    year?: number | null;
-  }) => {
-    navigate({
-      to: "/search",
-      search: (prev) => {
-        const next = { ...(prev ?? {}) } as Record<string, unknown>;
-
-        if ("categories" in updates) {
-          const nextCategories = updates.categories ?? [];
-          if (nextCategories.length) {
-            next.categories =
-              nextCategories.length === 1 ? nextCategories[0] : nextCategories;
-          } else {
-            delete next.categories;
-          }
-        }
-
-        if ("format" in updates) {
-          if (updates.format) {
-            next.format = updates.format;
-          } else {
-            delete next.format;
-          }
-        }
-
-        if ("season" in updates) {
-          if (updates.season) {
-            next.season = updates.season;
-          } else {
-            delete next.season;
-          }
-        }
-
-        if ("year" in updates) {
-          if (typeof updates.year === "number") {
-            next.year = updates.year;
-          } else {
-            delete next.year;
-          }
-        }
-
-        delete (next as { category?: unknown }).category;
-
-        return next;
-      },
-    });
-  };
-
-  const handleScopeChange = (value: SearchCategory | "all") => {
-    if (value === "all") {
-      updateSearchParams({ categories: [] });
-      return;
-    }
-
-    const nextSet = new Set(scopedCategories);
-
-    if (nextSet.has(value)) {
-      nextSet.delete(value);
-    } else {
-      nextSet.add(value);
-    }
-
-    let nextCategories = sortSearchCategories(nextSet);
-
-    if (nextCategories.length === SEARCH_CATEGORY_VALUES.length) {
-      nextCategories = [];
-    }
-
-    updateSearchParams({ categories: nextCategories });
-  };
-
-  const handleFormatChange = (nextFormat?: SearchMediaFormat) =>
-    updateSearchParams({ format: nextFormat ?? null });
-
-  const handleSeasonChange = (nextSeason?: SearchSeason) =>
-    updateSearchParams({ season: nextSeason ?? null });
-
-  const handleYearChange = (nextYear?: number) =>
-    updateSearchParams({ year: nextYear ?? null });
-
-  const handleClearFilters = () =>
-    updateSearchParams({
-      categories: [],
-      format: null,
-      season: null,
-      year: null,
-    });
-
+  const { t, language } = usePageTranslation("search");
+  const filters = scopeFilters({ categories, format, season, year }, categories);
+  const scopes = visibleScopes(q, filters);
+  const label = filterLabel(t, filters);
+  const scopeLabel = new Intl.ListFormat(language).format(
+    filters.categories.map((category) => t("scopes." + category)),
+  );
+  const title = q
+    ? scopeLabel
+      ? t("results.scoped", { scope: scopeLabel, query: q })
+      : t("results.matches", { query: q })
+    : scopes.length
+      ? label || scopeLabel
+      : t("results.title");
   const animeQuery = useQuery({
-    ...animeOverviewQueryOptions(normalizedQuery, filters),
-    enabled: hasQuery && showAnimeScope,
+    ...overviewQueryOptions("anime", q, filters),
+    enabled: scopes.includes("anime"),
   });
-
   const mangaQuery = useQuery({
-    ...mangaOverviewQueryOptions(normalizedQuery, filters),
-    enabled: hasQuery && showMangaScope,
+    ...overviewQueryOptions("manga", q, filters),
+    enabled: scopes.includes("manga"),
   });
-
   const charactersQuery = useQuery({
-    ...characterOverviewQueryOptions(normalizedQuery),
-    enabled: hasQuery && showCharacterScope,
+    ...overviewQueryOptions("characters", q, filters),
+    enabled: scopes.includes("characters"),
   });
 
   const handleClear = () =>
     navigate({
       to: "/search",
-      search: () => ({}),
+      search: q ? { categories, format, season, year } : { categories: [] },
     });
 
   const handleSelectAnime = (media: MediaDetailData) => {
@@ -407,144 +217,76 @@ function SearchRoute() {
   const viewAnime = () =>
     navigate({
       to: "/anime",
-      search: (prev) => ({ ...(prev ?? {}), q: normalizedQuery || undefined }),
+      search: { q, format: SEARCH_ANIME_FORMAT_VALUES.find(f => f === format), season, year },
     });
   const viewManga = () =>
     navigate({
       to: "/manga",
-      search: (prev) => ({ ...(prev ?? {}), q: normalizedQuery || undefined }),
+      search: { q, format: SEARCH_MANGA_FORMAT_VALUES.find(f => f === format) },
     });
-  const viewCharacters = () =>
-    navigate({
-      to: "/characters",
-      search: (prev) => ({ ...(prev ?? {}), q: normalizedQuery || undefined }),
-    });
-
-  const animeTotal = animeQuery.data?.pageInfo.total ?? 0;
-  const mangaTotal = mangaQuery.data?.pageInfo.total ?? 0;
-  const characterTotal = charactersQuery.data?.pageInfo.total ?? 0;
+  const viewCharacters = () => navigate({ to: "/characters", search: { q } });
 
   return (
     <>
-      <main className="relative min-h-screen px-4 py-10 md:px-10">
+      <main className="relative min-h-screen px-4 py-6 md:px-10">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 opacity-50"
+          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-50"
         >
           <div className="absolute left-16 top-10 h-80 w-80 rounded-full bg-primary/10 blur-[150px]" />
           <div className="absolute bottom-10 right-8 h-64 w-64 rounded-full bg-rose-500/15 blur-[160px]" />
         </div>
 
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-10">
-          <SearchPlusUltraPanel
-            categories={scopedCategories}
-            format={format}
-            season={season}
-            year={year}
-            onScopeChange={handleScopeChange}
-            onFormatChange={handleFormatChange}
-            onSeasonChange={handleSeasonChange}
-            onYearChange={handleYearChange}
-            onClearFilters={handleClearFilters}
-          />
-          <header className="rounded-2xl border border-border/60 bg-card/80 p-6 shadow-(--shadow-immersive)">
-            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-muted-foreground">
-              Cinematic discovery
-            </p>
-            <h1 className="mt-3 text-3xl font-bold">{headerTitle}</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {headerDescription}
-            </p>
-            {hasQuery ? (
-              <div className="mt-4 flex flex-wrap gap-3">
-                <Button type="button" variant="outline" onClick={handleClear}>
-                  Clear query
-                </Button>
-              </div>
-            ) : null}
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-bold wrap-anywhere">{title}</h1>
+              {q && label && (
+                <p className="mt-1 text-sm text-muted-foreground">{label}</p>
+              )}
+            </div>
+            {scopes.length > 0 && (
+              <Button variant="outline" className="h-11" onClick={handleClear}>
+                {t(q ? "results.clearQuery" : "clearFilters")}
+              </Button>
+            )}
           </header>
 
-          {hasQuery ? (
+          {scopes.length ? (
             <div className="flex flex-col gap-8">
-              {showAnimeScope ? (
+              {scopes.includes("anime") && (
                 <CategorySection
-                  label="Anime"
-                  title="Animated epics"
-                  description={
-                    animeTotal
-                      ? `${animeTotal} titles match this energy — here are the top ones.`
-                      : "We will surface the closest anime matches once AniList responds."
-                  }
+                  category="anime"
+                  named={!!q}
                   queryResult={animeQuery}
                   skeleton={<MediaGridSkeleton />}
-                  emptyTitle="No anime matched this search"
-                  emptyDescription="Try a different spelling or pivot to a new format."
                   onViewAll={viewAnime}
-                  viewAllLabel="View all anime"
-                  render={(items) => (
-                    <MediaGrid items={items} onSelect={handleSelectAnime} />
-                  )}
+                  render={(items) => <MediaGrid items={items} onSelect={handleSelectAnime} />}
                 />
-              ) : null}
-
-              {showMangaScope ? (
+              )}
+              {scopes.includes("manga") && (
                 <CategorySection
-                  label="Manga"
-                  title="Printed legends"
-                  description={
-                    mangaTotal
-                      ? `${mangaTotal} manga showed up for this query.`
-                      : "We'll pull in manga hits the moment AniList shares them."
-                  }
+                  category="manga"
+                  named={!!q}
                   queryResult={mangaQuery}
                   skeleton={<MediaGridSkeleton />}
-                  emptyTitle="No manga surfaced"
-                  emptyDescription="Tweak the query or head straight to the manga route for deeper filters."
                   onViewAll={viewManga}
-                  viewAllLabel="View all manga"
-                  render={(items) => (
-                    <MediaGrid items={items} onSelect={handleSelectManga} />
-                  )}
+                  render={(items) => <MediaGrid items={items} onSelect={handleSelectManga} />}
                 />
-              ) : null}
-
-              {showCharacterScope ? (
+              )}
+              {scopes.includes("characters") && (
                 <CategorySection
-                  label="Characters"
-                  title="Icons & personas"
-                  description={
-                    characterTotal
-                      ? `${characterTotal} character profiles fit this vibe.`
-                      : "AniList is searching character bios for matching names."
-                  }
+                  category="characters"
+                  named={!!q}
                   queryResult={charactersQuery}
                   skeleton={<CharacterGridSkeleton />}
-                  emptyTitle="Nobody matched"
-                  emptyDescription="Double-check spellings or open the characters view for advanced filters."
                   onViewAll={viewCharacters}
-                  viewAllLabel="View all characters"
-                  render={(items) => (
-                    <CharacterGrid
-                      items={items}
-                      onSelect={handleSelectCharacter}
-                    />
-                  )}
+                  render={(items) => <CharacterGrid items={items} onSelect={handleSelectCharacter} />}
                 />
-              ) : null}
+              )}
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-border/60 bg-background/30 p-10 text-center">
-              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full border border-border/60 bg-card/60">
-                <SearchIcon className="h-10 w-10 text-muted-foreground" />
-              </div>
-              <h2 className="mt-6 text-2xl font-semibold">
-                Start typing to explore everything
-              </h2>
-              <p className="mt-2 text-muted-foreground">
-                Pick a category chip on the home hero search to lock the scope
-                or leave it open to query all content types here.
-              </p>
-            </div>
+            <SearchStart />
           )}
         </div>
       </main>
@@ -568,108 +310,120 @@ function SearchRoute() {
   );
 }
 
-interface CategorySectionProps {
-  label: string;
-  title: string;
-  description: string;
-  queryResult: UseQueryResult<any, Error>;
-  skeleton: ReactNode;
-  emptyTitle: string;
-  emptyDescription: string;
-  onViewAll: () => void;
-  viewAllLabel: string;
-  render: (items: any[]) => ReactNode;
+function SearchStart() {
+  const { t } = usePageTranslation("search");
+  return (
+    <div className="search-start">
+      <p>{t("results.start")}</p>
+      <nav aria-label={t("scope")} className="search-scenes">
+        {SEARCH_CATEGORY_VALUES.map((category) => (
+          <Link key={category} to={`/${category}`} search={{}}>
+            <span>{t("scopes." + category)}</span>
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
 }
 
-function CategorySection({
-  label,
-  title,
-  description,
+interface CategorySectionProps<T> {
+  category: SearchCategory;
+  /** Matching a name, rather than browsing by popularity. */
+  named: boolean;
+  queryResult: UseQueryResult<
+    { items: T[]; pageInfo: { hasNextPage: boolean } },
+    Error
+  >;
+  skeleton: ReactNode;
+  onViewAll: () => void;
+  render: (items: T[]) => ReactNode;
+}
+
+function CategorySection<T>({
+  category,
+  named,
   queryResult,
   skeleton,
-  emptyTitle,
-  emptyDescription,
   onViewAll,
-  viewAllLabel,
   render,
-}: CategorySectionProps) {
-  const { data, status, isError, error, refetch, isFetching } = queryResult;
-  const showSkeleton = status === "pending" && !data;
-  const items = (data?.items ?? []) as any[];
-  const showResults = items.length > 0;
-  const showEmpty = Boolean(data) && !showSkeleton && !isError && !showResults;
-  const errorMessage =
-    error instanceof Error
-      ? error.message
-      : "AniList couldn't respond fast enough. Retry in a moment.";
+}: CategorySectionProps<T>) {
+  const { t } = usePageTranslation("search");
+  const { data, isPending, error, refetch, isFetching } = queryResult;
+  const items = data?.items ?? [];
+  const scope = t("scopes." + category);
+  const viewAll = (
+    <Button type="button" variant="outline" className="h-11 rounded-2xl" onClick={onViewAll}>
+      {t("results.viewAll", { scope })}
+    </Button>
+  );
 
   return (
-    <section className="space-y-6 rounded-2xl border border-border/60 bg-card/70 p-6 shadow-(--shadow-elevated)">
+    <section
+      aria-label={scope}
+      className="space-y-6 rounded-2xl border border-border/60 bg-card/70 p-4 shadow-(--shadow-elevated) sm:p-6"
+    >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.35em] text-muted-foreground">
-            {label}
-          </p>
-          <h3 className="mt-2 text-2xl font-bold">{title}</h3>
-          <p className="text-sm text-muted-foreground">{description}</p>
+          <h2 className="text-2xl font-bold">{scope}</h2>
+          {items.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {[
+                !named && t("results.popular"),
+                t("results.showing", { count: items.length }),
+                data?.pageInfo.hasNextPage && t("results.more"),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {isFetching ? (
-            <span className="inline-flex items-center gap-2 rounded-full border border-border/60 px-4 py-2 text-xs uppercase tracking-[0.35em] text-muted-foreground">
-              <RefreshCw className="h-4 w-4 animate-spin" />
-              Fetching
+            <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+              <RefreshCw className="h-4 w-4 motion-safe:animate-spin" />
+              {t("results.updating")}
             </span>
           ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            className="rounded-2xl"
-            onClick={onViewAll}
-          >
-            {viewAllLabel}
-          </Button>
+          {items.length > 0 && viewAll}
         </div>
       </div>
 
-      {showSkeleton ? skeleton : null}
+      {isPending ? skeleton : null}
 
-      {isError ? (
-        <div className="rounded-3xl border border-destructive/40 bg-destructive/5 p-5 text-destructive">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="flex items-start gap-3">
-              <AlertCircle className="h-5 w-5" />
-              <div>
-                <h4 className="text-lg font-semibold text-foreground">
-                  Could not load {label.toLowerCase()} results
-                </h4>
-                <p className="text-sm text-muted-foreground">{errorMessage}</p>
-              </div>
+      {error ? (
+        <div
+          role="alert"
+          className="flex flex-col gap-4 rounded-3xl border border-destructive/40 bg-destructive/5 p-5 md:flex-row md:items-center md:justify-between"
+        >
+          <div className="flex items-start gap-3">
+            <AlertCircle className="h-5 w-5 shrink-0 text-destructive" />
+            <div>
+              <h3 className="text-lg font-semibold">{t("results.failed")}</h3>
+              <p className="text-sm text-muted-foreground">
+                {requestErrorLabel(t, error)}
+              </p>
             </div>
-            <div className="flex gap-3">
-              <Button type="button" onClick={() => refetch()}>
-                Retry
-              </Button>
-              <Button type="button" variant="outline" onClick={onViewAll}>
-                Go to {label}
-              </Button>
-            </div>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button type="button" className="h-11" onClick={() => refetch()}>
+              {t("results.retry")}
+            </Button>
+            {viewAll}
           </div>
         </div>
       ) : null}
 
-      {showEmpty ? (
+      {data && !error && !items.length ? (
         <div className="rounded-3xl border border-border/60 bg-background/40 p-8 text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-border/60">
-            <SearchIcon className="h-6 w-6 text-muted-foreground" />
-          </div>
-          <h4 className="mt-4 text-xl font-semibold">{emptyTitle}</h4>
+          <SearchIcon className="mx-auto h-8 w-8 text-muted-foreground" />
+          <h3 className="mt-4 text-xl font-semibold">{t("results.empty")}</h3>
           <p className="mt-2 text-sm text-muted-foreground">
-            {emptyDescription}
+            {t(named ? "results.emptyNamed" : "results.emptyBrowse")}
           </p>
         </div>
       ) : null}
 
-      {showResults ? render(items) : null}
+      {items.length ? render(items) : null}
     </section>
   );
 }

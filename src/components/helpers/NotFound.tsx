@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { Image } from "@unpic/react";
-import { useTranslation } from "react-i18next";
+import { usePageTranslation } from "@/lib/i18n";
 
 import { Button } from "@/components/ui/button";
 
 export function NotFound() {
-  const { t } = useTranslation("errors");
+  const { t } = usePageTranslation("errors");
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[50vh] px-6 py-12 text-center animate-fade-in">

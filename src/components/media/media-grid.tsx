@@ -9,7 +9,7 @@ type MediaGridProps = {
 
 export function MediaGrid({ items, onSelect }: MediaGridProps) {
   return (
-    <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       {items.map((media) => (
         <MediaCard key={media.id} media={media} onSelect={onSelect} />
       ))}
@@ -19,7 +19,7 @@ export function MediaGrid({ items, onSelect }: MediaGridProps) {
 
 export function MediaGridSkeleton() {
   return (
-    <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       {Array.from({ length: 6 }).map((_, index) => (
         <div
           key={index}

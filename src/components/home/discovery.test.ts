@@ -56,3 +56,13 @@ it("keeps short episodes and removes music videos and labeled promos", () => {
     ]),
   ).toEqual([episode]);
 });
+
+it("offers a regular series before bonus episodes and retains short extras as a fallback", () => {
+  const series = { id: 1, format: "TV_SHORT", title: "Detective" };
+  const bonus = { id: 2, format: "SPECIAL", title: "Detective Extra" };
+  const dvd = { id: 3, format: "ONA", title: "Detective DVD Bonus" };
+  const items = [bonus, dvd, series];
+  expect(drawTitle(items, [])?.pick).toBe(series);
+  expect(drawTitle(items, [1, 2])?.pick).toBe(dvd);
+  expect(drawTitle([bonus], [])?.pick).toBe(bonus);
+});

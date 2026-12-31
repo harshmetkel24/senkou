@@ -82,7 +82,7 @@ export function WatchlistShelf() {
   const [selectedEntryId, setSelectedEntryId] = useState<number | null>(null);
   const watchlistQuery = useQuery<WatchlistRows>({
     ...watchlistQueryOptions(),
-    suspense: true,
+    enabled: Boolean(user),
     throwOnError: false,
   });
 

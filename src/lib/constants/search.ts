@@ -1,8 +1,4 @@
-export const SEARCH_CATEGORY_VALUES = [
-  "anime",
-  "manga",
-  "characters",
-] as const;
+export const SEARCH_CATEGORY_VALUES = ["anime", "manga", "characters"] as const;
 
 export type SearchCategory = (typeof SEARCH_CATEGORY_VALUES)[number];
 
@@ -88,13 +84,67 @@ export function sortSearchCategories(
   );
 }
 
-export function decodeSearchCategoriesParam(
-  value: unknown,
-): SearchCategory[] {
+export function decodeSearchCategoriesParam(value: unknown): SearchCategory[] {
   const raw = Array.isArray(value) ? value : value ? [value] : [];
   const filtered = raw.filter((entry): entry is SearchCategory =>
     isSearchCategory(entry),
   );
 
   return sortSearchCategories(filtered);
+}
+
+export type SearchFilters = {
+  categories: SearchCategory[];
+  format?: SearchMediaFormat;
+  season?: SearchSeason;
+  year?: number;
+};
+
+export function scopeFilters(
+  filters: SearchFilters,
+  selection: SearchCategory[],
+): SearchFilters {
+  const unique = sortSearchCategories(selection);
+  const categories =
+    unique.length === SEARCH_CATEGORY_VALUES.length ? [] : unique;
+  const anime = !categories.length || categories.includes("anime");
+  const manga = !categories.length || categories.includes("manga");
+  return {
+    categories,
+    format:
+      (anime && SEARCH_ANIME_FORMAT_VALUES.some((f) => f === filters.format)) ||
+      (manga && SEARCH_MANGA_FORMAT_VALUES.some((f) => f === filters.format))
+        ? filters.format
+        : undefined,
+    season: anime ? filters.season : undefined,
+    year: anime ? filters.year : undefined,
+  };
+}
+
+/** Without a name to match, only these libraries can be narrowed by the filters. */
+export function browseScopes({
+  categories,
+  format,
+  season,
+  year,
+}: SearchFilters): SearchCategory[] {
+  if (!format && !season && !year) return categories;
+  const isManga = SEARCH_MANGA_FORMAT_VALUES.some((f) => f === format);
+  const match = isManga ? "manga" : "anime";
+  return !categories.length || categories.includes(match) ? [match] : [];
+}
+
+/** One library opens its own page. Several share /search. */
+export function searchTarget(
+  q: string | undefined,
+  filters: SearchFilters,
+  path: string,
+) {
+  const library = isSearchCategory(path.slice(1)) ? path : undefined;
+  const scopes = q ? filters.categories : browseScopes(filters);
+  const only = scopes.length === 1 ? "/" + scopes[0] : undefined;
+  const { categories, ...media } = scopeFilters(filters, scopes);
+  if (only && (!q || only === library)) return { to: only, search: { q, ...media } };
+  if (!q && !scopes.length && library) return { to: library, search: {} };
+  return { to: "/search", search: { q, categories, ...media } };
 }
